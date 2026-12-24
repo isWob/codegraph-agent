@@ -1,0 +1,751 @@
+{
+  "task_count": 15,
+  "k": 5,
+  "modes": {
+    "lexical": {
+      "hit_at_k": 0.4,
+      "mrr_at_k": 0.1888888888888889,
+      "hits": 6,
+      "denominator": 15,
+      "rows": [
+        {
+          "id": "token-count",
+          "query": "estimate the number of model tokens in a document using the tokenizer library",
+          "targets": [
+            "api.rag.pipeline::count_tokens"
+          ],
+          "rank": 8,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.models::Model",
+            "api.schemas.base::RepoRequestBase.token",
+            "api.schemas.base::RepoRequestBase.model",
+            "api.schemas.repo::RepoInfo.token",
+            "api.schemas.wiki::WikiCacheData.model"
+          ]
+        },
+        {
+          "id": "recursive-document-read",
+          "query": "walk nested directories and load all supported files as documents",
+          "targets": [
+            "api.rag.pipeline::read_all_documents"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.main::port",
+            "api.rag.pipeline::read_all_documents",
+            "api.services.wiki.structure::read_repo_file_tree",
+            "api.services.codemap::read_repo_file",
+            "api.rag.pipeline::DatabaseManager.prepare_db_index"
+          ]
+        },
+        {
+          "id": "chunk-source-lines",
+          "query": "attach the original source start and end line numbers to each text chunk",
+          "targets": [
+            "api.rag.pipeline::LineTrackingTextSplitter.call"
+          ],
+          "rank": 6,
+          "hit_at_k": false,
+          "top": [
+            "api.rag.pipeline::LineTrackingTextSplitter",
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.wiki.content::_line_anchor",
+            "api.services.codemap::_format_context"
+          ]
+        },
+        {
+          "id": "build-data-transformers",
+          "query": "construct a sequential pipeline that splits documents and creates embeddings",
+          "targets": [
+            "api.rag.pipeline::prepare_data_pipeline"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.chat._stream::ChatStreamer.create",
+            "api.rag.pipeline::prepare_data_pipeline",
+            "api.rag.rag::RAG._validate_and_filter_embeddings",
+            "api.rag.pipeline::transform_documents_and_save_to_db",
+            "api.rag.pipeline::read_all_documents"
+          ]
+        },
+        {
+          "id": "persist-transformed-documents",
+          "query": "convert document chunks to vectors and save them into the local database",
+          "targets": [
+            "api.rag.pipeline::transform_documents_and_save_to_db"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_wiki_content::BASE",
+            "api.rag.pipeline::transform_documents_and_save_to_db",
+            "api.rag.pipeline::DatabaseManager.prepare_database",
+            "api.rag.rag::_get_document_vector_size",
+            "api.rag.pipeline::DatabaseManager.prepare_db_index"
+          ]
+        },
+        {
+          "id": "reset-local-index",
+          "query": "clear an existing repository index and restore the database to a clean state",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.reset_database"
+          ],
+          "rank": 9,
+          "hit_at_k": false,
+          "top": [
+            "api.repository::Repo",
+            "tests.backend.services.test_wiki_content::BASE",
+            "api.schemas.repo::WikiTaskRequest.repo",
+            "api.schemas.repo::RepoInfo.repo",
+            "api.schemas.wiki::WikiCacheData.repo"
+          ]
+        },
+        {
+          "id": "index-repository",
+          "query": "prepare repository content and build the searchable embedding index",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.prepare_db_index"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "api.repository::Repo",
+            "api.schemas.chat::ChatMessage.content",
+            "api.schemas.wiki::WikiPage.content",
+            "api.services.deep_research::ChatMessageLike.content",
+            "tests.backend.services.test_deep_research::Message.content"
+          ]
+        },
+        {
+          "id": "prepare-query-retriever",
+          "query": "configure a retriever for querying a repository database",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.prepare_retriever"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "tests.api.test_api::query",
+            "api.repository::Repo",
+            "tests.backend.services.test_wiki_content::BASE",
+            "api.schemas.repo::WikiTaskRequest.repo",
+            "api.schemas.repo::RepoInfo.repo"
+          ]
+        },
+        {
+          "id": "repository-web-url",
+          "query": "create a browser URL for a file in a GitHub GitLab or Bitbucket repository",
+          "targets": [
+            "api.services.wiki.content::generate_file_url"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "tests.backend.services.test_wiki_content::GITHUB",
+            "api.repository::Repo",
+            "api.chat._stream::ChatStreamer.create",
+            "api.schemas.repo::WikiTaskRequest.repo",
+            "api.schemas.repo::RepoInfo.repo"
+          ]
+        },
+        {
+          "id": "markdown-escape",
+          "query": "escape square brackets in a file path before using it as a Markdown link label",
+          "targets": [
+            "api.services.wiki.content::_escape_label"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapStep.label",
+            "api.services.wiki.content::_escape_label",
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_escapes_brackets_in_dynamic_route_path",
+            "api.config::iterate_files"
+          ]
+        },
+        {
+          "id": "resolve-citations",
+          "query": "normalize the details block and convert citation references into source links",
+          "targets": [
+            "api.services.wiki.content::post_process_wiki_content"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapStep.citation",
+            "api.services.wiki.content::post_process_wiki_content",
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_rebuilds_details_block_when_missing",
+            "api.services.codemap::_ground_citations"
+          ]
+        },
+        {
+          "id": "read-repository-tree",
+          "query": "walk a cloned project folder and return the file tree and README contents",
+          "targets": [
+            "api.services.wiki.structure::read_repo_file_tree"
+          ],
+          "rank": 6,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.chat::ChatMessage.content",
+            "api.schemas.wiki::WikiPage.content",
+            "api.services.deep_research::ChatMessageLike.content",
+            "tests.backend.services.test_deep_research::Message.content",
+            "api.services.wiki.tasks::_generate_pages.one"
+          ]
+        },
+        {
+          "id": "quote-git-ref",
+          "query": "percent encode a branch or path so it is safe inside a URL path",
+          "targets": [
+            "api.services.wiki.content::_quote_git_ref"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.auth::AuthorizationConfig.code",
+            "api.schemas.codemap::CodeMapStep.code",
+            "api.services.wiki.content::_quote_git_ref",
+            "api.services.wiki.content::generate_file_url",
+            "api.repository::_path_is_url"
+          ]
+        },
+        {
+          "id": "detect-branch",
+          "query": "find the active checked out repository branch and fall back to main",
+          "targets": [
+            "api.services.wiki.structure::detect_default_branch"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "tests.run_tests::main",
+            "tests.unit.test_google_embedder::main",
+            "tests.integration.test_full_integration::main",
+            "api.repository::Repo",
+            "api.services.wiki.tasks::TaskRegistry.active"
+          ]
+        },
+        {
+          "id": "parse-wiki-structure",
+          "query": "parse the language model XML response into the typed wiki structure",
+          "targets": [
+            "api.services.wiki.structure::parse_wiki_structure"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.models::Model",
+            "api.schemas.wiki::WikiCacheData.model",
+            "api.schemas.wiki::WikiCacheRequest.language",
+            "api.schemas.wiki::WikiCacheRequest.model",
+            "api.schemas.wiki::ProcessedProjectEntry.language"
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "hit_at_k": 0.9333333333333333,
+      "mrr_at_k": 0.6744444444444445,
+      "hits": 14,
+      "denominator": 15,
+      "rows": [
+        {
+          "id": "token-count",
+          "query": "estimate the number of model tokens in a document using the tokenizer library",
+          "targets": [
+            "api.rag.pipeline::count_tokens"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::count_tokens",
+            "tests.unit.test_all_embedders::TestDataPipelineFunctions.test_count_tokens",
+            "api.schemas.models::Model",
+            "tests.unit.test_google_embedder::test_document_processing",
+            "api.schemas.repo::RepoInfo.token"
+          ]
+        },
+        {
+          "id": "recursive-document-read",
+          "query": "walk nested directories and load all supported files as documents",
+          "targets": [
+            "api.rag.pipeline::read_all_documents"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::read_all_documents",
+            "api.services.codemap::read_repo_file",
+            "api.services.wiki.structure::read_repo_file_tree",
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "tests.unit.test_all_embedders::TestEmbedderConfiguration.test_config_loading"
+          ]
+        },
+        {
+          "id": "chunk-source-lines",
+          "query": "attach the original source start and end line numbers to each text chunk",
+          "targets": [
+            "api.rag.pipeline::LineTrackingTextSplitter.call"
+          ],
+          "rank": 5,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.rag.pipeline::LineTrackingTextSplitter",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.wiki.content::_line_anchor",
+            "api.rag.pipeline::LineTrackingTextSplitter.call"
+          ]
+        },
+        {
+          "id": "build-data-transformers",
+          "query": "construct a sequential pipeline that splits documents and creates embeddings",
+          "targets": [
+            "api.rag.pipeline::prepare_data_pipeline"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.rag::RAG._validate_and_filter_embeddings",
+            "api.rag.pipeline::prepare_data_pipeline",
+            "api.rag.pipeline::transform_documents_and_save_to_db",
+            "tests.unit.test_all_embedders::TestDataPipelineFunctions.test_prepare_data_pipeline",
+            "tests.unit.test_all_embedders::TestIssuesIdentified.test_binary_assumptions_in_data_pipeline"
+          ]
+        },
+        {
+          "id": "persist-transformed-documents",
+          "query": "convert document chunks to vectors and save them into the local database",
+          "targets": [
+            "api.rag.pipeline::transform_documents_and_save_to_db"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::transform_documents_and_save_to_db",
+            "api.rag.rag::_get_document_vector_size",
+            "api.rag.pipeline::DatabaseManager.reset_database",
+            "tests.unit.test_google_embedder::test_document_processing",
+            "api.rag.pipeline::DatabaseManager.prepare_database"
+          ]
+        },
+        {
+          "id": "reset-local-index",
+          "query": "clear an existing repository index and restore the database to a clean state",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.reset_database"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::DatabaseManager.reset_database",
+            "api.rag.pipeline::repo_index_exist",
+            "tests.backend.routers.test_wiki_tasks_api::_clear_registry",
+            "api.rag.pipeline::DatabaseManager.prepare_database",
+            "api.routers.repo::repo_index_status"
+          ]
+        },
+        {
+          "id": "index-repository",
+          "query": "prepare repository content and build the searchable embedding index",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.prepare_db_index"
+          ],
+          "rank": 4,
+          "hit_at_k": true,
+          "top": [
+            "api.routers.repo::prepare_repo_index",
+            "api.routers.repo::repo_index_status",
+            "api.services.research::prepare_repo_index",
+            "api.rag.pipeline::DatabaseManager.prepare_db_index",
+            "api.rag.pipeline::DatabaseManager.prepare_db_index._embedding_vector_length"
+          ]
+        },
+        {
+          "id": "prepare-query-retriever",
+          "query": "configure a retriever for querying a repository database",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.prepare_retriever"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.api.test_api::query",
+            "api.rag.pipeline::DatabaseManager.prepare_retriever",
+            "api.rag.pipeline::DatabaseManager.reset_database",
+            "api.rag.pipeline::DatabaseManager.prepare_database",
+            "api.rag.rag::RAG.prepare_retriever"
+          ]
+        },
+        {
+          "id": "repository-web-url",
+          "query": "create a browser URL for a file in a GitHub GitLab or Bitbucket repository",
+          "targets": [
+            "api.services.wiki.content::generate_file_url"
+          ],
+          "rank": 7,
+          "hit_at_k": false,
+          "top": [
+            "tests.backend.services.test_wiki_content::test_generate_file_url_bitbucket",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_gitlab",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_github",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_bitbucket_urls",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_gitlab_urls"
+          ]
+        },
+        {
+          "id": "markdown-escape",
+          "query": "escape square brackets in a file path before using it as a Markdown link label",
+          "targets": [
+            "api.services.wiki.content::_escape_label"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_escape_label",
+            "tests.backend.services.test_wiki_content::test_escapes_brackets_in_dynamic_route_path",
+            "api.services.wiki.content::_citation_link",
+            "api.schemas.codemap::CodeMapStep.label",
+            "api.schemas.codemap::CodeMapCitation.file_path"
+          ]
+        },
+        {
+          "id": "resolve-citations",
+          "query": "normalize the details block and convert citation references into source links",
+          "targets": [
+            "api.services.wiki.content::post_process_wiki_content"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_rebuilds_details_block_when_missing",
+            "api.services.wiki.content::post_process_wiki_content",
+            "api.services.wiki.content::_DETAILS_RE",
+            "api.services.codemap::_ground_citations"
+          ]
+        },
+        {
+          "id": "read-repository-tree",
+          "query": "walk a cloned project folder and return the file tree and README contents",
+          "targets": [
+            "api.services.wiki.structure::read_repo_file_tree"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.structure::read_repo_file_tree",
+            "tests.backend.services.test_wiki_structure::test_read_repo_file_tree",
+            "api.routers.wiki::get_processed_projects",
+            "api.routers.codemap::codemap_file",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_local_returns_bare_path"
+          ]
+        },
+        {
+          "id": "quote-git-ref",
+          "query": "percent encode a branch or path so it is safe inside a URL path",
+          "targets": [
+            "api.services.wiki.content::_quote_git_ref"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_quote_git_ref",
+            "api.services.wiki.content::generate_file_url",
+            "api.repository::_path_is_url",
+            "tests.backend.services.test_wiki_structure::test_detect_default_branch_non_git_dir",
+            "api.services.wiki.structure::detect_default_branch"
+          ]
+        },
+        {
+          "id": "detect-branch",
+          "query": "find the active checked out repository branch and fall back to main",
+          "targets": [
+            "api.services.wiki.structure::detect_default_branch"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "tests.unit.test_google_embedder::main",
+            "tests.run_tests::main",
+            "api.services.wiki.structure::detect_default_branch",
+            "tests.integration.test_full_integration::main",
+            "tests.test_config::test_load_json_config_falls_back_to_bundled_file"
+          ]
+        },
+        {
+          "id": "parse-wiki-structure",
+          "query": "parse the language model XML response into the typed wiki structure",
+          "targets": [
+            "api.services.wiki.structure::parse_wiki_structure"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.structure::parse_wiki_structure",
+            "tests.backend.services.test_wiki_structure::test_parse_regex_fallback_on_malformed_xml",
+            "tests.backend.services.test_wiki_structure::test_parse_recovers_from_truncated_response",
+            "tests.backend.services.test_wiki_structure::test_parse_no_structure_raises",
+            "tests.backend.services.test_wiki_structure::test_parse_truncated_response_decodes_entities"
+          ]
+        }
+      ]
+    },
+    "graph": {
+      "hit_at_k": 1.0,
+      "mrr_at_k": 0.7355555555555555,
+      "hits": 15,
+      "denominator": 15,
+      "rows": [
+        {
+          "id": "token-count",
+          "query": "estimate the number of model tokens in a document using the tokenizer library",
+          "targets": [
+            "api.rag.pipeline::count_tokens"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::count_tokens",
+            "tests.unit.test_all_embedders::TestDataPipelineFunctions.test_count_tokens",
+            "api.schemas.models::Model",
+            "api.rag.pipeline::read_all_documents",
+            "tests.unit.test_google_embedder::test_document_processing"
+          ]
+        },
+        {
+          "id": "recursive-document-read",
+          "query": "walk nested directories and load all supported files as documents",
+          "targets": [
+            "api.rag.pipeline::read_all_documents"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::read_all_documents",
+            "api.services.codemap::read_repo_file",
+            "api.services.wiki.structure::read_repo_file_tree",
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "tests.unit.test_all_embedders::TestEmbedderConfiguration.test_config_loading"
+          ]
+        },
+        {
+          "id": "chunk-source-lines",
+          "query": "attach the original source start and end line numbers to each text chunk",
+          "targets": [
+            "api.rag.pipeline::LineTrackingTextSplitter.call"
+          ],
+          "rank": 5,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.rag.pipeline::LineTrackingTextSplitter",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.wiki.content::_line_anchor",
+            "api.rag.pipeline::LineTrackingTextSplitter.call"
+          ]
+        },
+        {
+          "id": "build-data-transformers",
+          "query": "construct a sequential pipeline that splits documents and creates embeddings",
+          "targets": [
+            "api.rag.pipeline::prepare_data_pipeline"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::prepare_data_pipeline",
+            "api.rag.rag::RAG._validate_and_filter_embeddings",
+            "api.rag.pipeline::transform_documents_and_save_to_db",
+            "tests.unit.test_all_embedders::TestDataPipelineFunctions.test_prepare_data_pipeline",
+            "tests.unit.test_all_embedders::TestIssuesIdentified.test_binary_assumptions_in_data_pipeline"
+          ]
+        },
+        {
+          "id": "persist-transformed-documents",
+          "query": "convert document chunks to vectors and save them into the local database",
+          "targets": [
+            "api.rag.pipeline::transform_documents_and_save_to_db"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::transform_documents_and_save_to_db",
+            "api.rag.rag::_get_document_vector_size",
+            "api.rag.pipeline::DatabaseManager.reset_database",
+            "api.rag.pipeline::DatabaseManager.prepare_database",
+            "tests.unit.test_google_embedder::test_document_processing"
+          ]
+        },
+        {
+          "id": "reset-local-index",
+          "query": "clear an existing repository index and restore the database to a clean state",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.reset_database"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.rag.pipeline::DatabaseManager.reset_database",
+            "api.rag.pipeline::repo_index_exist",
+            "api.rag.pipeline::DatabaseManager.prepare_database",
+            "tests.backend.routers.test_wiki_tasks_api::_clear_registry",
+            "api.routers.repo::repo_index_status"
+          ]
+        },
+        {
+          "id": "index-repository",
+          "query": "prepare repository content and build the searchable embedding index",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.prepare_db_index"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.routers.repo::prepare_repo_index",
+            "api.routers.repo::repo_index_status",
+            "api.rag.pipeline::DatabaseManager.prepare_db_index",
+            "api.services.research::prepare_repo_index",
+            "api.rag.pipeline::DatabaseManager.prepare_db_index._embedding_vector_length"
+          ]
+        },
+        {
+          "id": "prepare-query-retriever",
+          "query": "configure a retriever for querying a repository database",
+          "targets": [
+            "api.rag.pipeline::DatabaseManager.prepare_retriever"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.api.test_api::query",
+            "api.rag.pipeline::DatabaseManager.prepare_retriever",
+            "api.rag.pipeline::DatabaseManager.reset_database",
+            "api.rag.pipeline::DatabaseManager.prepare_database",
+            "api.rag.rag::RAG.prepare_retriever"
+          ]
+        },
+        {
+          "id": "repository-web-url",
+          "query": "create a browser URL for a file in a GitHub GitLab or Bitbucket repository",
+          "targets": [
+            "api.services.wiki.content::generate_file_url"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_wiki_content::test_generate_file_url_bitbucket",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_gitlab",
+            "api.services.wiki.content::generate_file_url",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_github",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_bitbucket_urls"
+          ]
+        },
+        {
+          "id": "markdown-escape",
+          "query": "escape square brackets in a file path before using it as a Markdown link label",
+          "targets": [
+            "api.services.wiki.content::_escape_label"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_escape_label",
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_escapes_brackets_in_dynamic_route_path",
+            "api.schemas.codemap::CodeMapStep.label",
+            "api.schemas.codemap::CodeMapCitation.file_path"
+          ]
+        },
+        {
+          "id": "resolve-citations",
+          "query": "normalize the details block and convert citation references into source links",
+          "targets": [
+            "api.services.wiki.content::post_process_wiki_content"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_rebuilds_details_block_when_missing",
+            "api.services.wiki.content::post_process_wiki_content",
+            "api.services.wiki.content::_DETAILS_RE",
+            "api.services.codemap::_ground_citations"
+          ]
+        },
+        {
+          "id": "read-repository-tree",
+          "query": "walk a cloned project folder and return the file tree and README contents",
+          "targets": [
+            "api.services.wiki.structure::read_repo_file_tree"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.structure::read_repo_file_tree",
+            "tests.backend.services.test_wiki_structure::test_read_repo_file_tree",
+            "api.routers.wiki::get_processed_projects",
+            "api.routers.codemap::codemap_file",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_local_returns_bare_path"
+          ]
+        },
+        {
+          "id": "quote-git-ref",
+          "query": "percent encode a branch or path so it is safe inside a URL path",
+          "targets": [
+            "api.services.wiki.content::_quote_git_ref"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_quote_git_ref",
+            "api.services.wiki.content::generate_file_url",
+            "tests.backend.services.test_wiki_structure::test_detect_default_branch_non_git_dir",
+            "api.repository::_path_is_url",
+            "tests.backend.services.test_wiki_content::test_local_paths_are_not_percent_encoded"
+          ]
+        },
+        {
+          "id": "detect-branch",
+          "query": "find the active checked out repository branch and fall back to main",
+          "targets": [
+            "api.services.wiki.structure::detect_default_branch"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "tests.unit.test_google_embedder::main",
+            "tests.run_tests::main",
+            "api.services.wiki.structure::detect_default_branch",
+            "tests.integration.test_full_integration::main",
+            "tests.test_config::test_load_json_config_falls_back_to_bundled_file"
+          ]
+        },
+        {
+          "id": "parse-wiki-structure",
+          "query": "parse the language model XML response into the typed wiki structure",
+          "targets": [
+            "api.services.wiki.structure::parse_wiki_structure"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.structure::parse_wiki_structure",
+            "tests.backend.services.test_wiki_structure::test_parse_regex_fallback_on_malformed_xml",
+            "tests.backend.services.test_wiki_structure::test_parse_recovers_from_truncated_response",
+            "tests.backend.services.test_wiki_structure::test_parse_no_structure_raises",
+            "tests.backend.services.test_wiki_structure::test_parse_truncated_response_decodes_entities"
+          ]
+        }
+      ]
+    }
+  },
+  "index_fingerprint": "0f408120bb63d2493313034fd99a0293477473aeeb3fa3c584132c2721bc6853"
+}

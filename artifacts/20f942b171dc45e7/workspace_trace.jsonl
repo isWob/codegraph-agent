@@ -1,0 +1,14 @@
+{"phase": "started", "call_id": null, "tool": "search_text", "arguments": {"query": {"sha256": "f14563b5cf69a10094c3618d8166a0b6b1436da18ceb3b14a7bd231d138bc30a", "chars": 17}}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "search_text", "arguments": {"query": {"sha256": "f14563b5cf69a10094c3618d8166a0b6b1436da18ceb3b14a7bd231d138bc30a", "chars": 17}}, "ok": true, "error": null, "elapsed_ms": 481.63}
+{"phase": "started", "call_id": null, "tool": "read_file", "arguments": {"path": "api/services/codemap.py"}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "read_file", "arguments": {"path": "api/services/codemap.py"}, "ok": true, "error": null, "elapsed_ms": 3.11}
+{"phase": "started", "call_id": null, "tool": "read_file", "arguments": {"path": "api/schemas/codemap.py"}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "read_file", "arguments": {"path": "api/schemas/codemap.py"}, "ok": true, "error": null, "elapsed_ms": 1.76}
+{"phase": "started", "call_id": null, "tool": "read_file", "arguments": {"path": "tests/backend/services/test_codemap.py"}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "read_file", "arguments": {"path": "tests/backend/services/test_codemap.py"}, "ok": true, "error": null, "elapsed_ms": 1.32}
+{"phase": "started", "call_id": null, "tool": "build_logic_graph", "arguments": {"direction": "both", "depth": 2}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "build_logic_graph", "arguments": {"direction": "both", "depth": 2}, "ok": false, "error": "unknown_tool", "elapsed_ms": 0.43}
+{"phase": "started", "call_id": null, "tool": "search_text", "arguments": {"query": {"sha256": "0a33d4d0fd87d4ab5a559eed31b6eb7c8b1e1742af70d205b357e955d0dbaec1", "chars": 13}}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "search_text", "arguments": {"query": {"sha256": "0a33d4d0fd87d4ab5a559eed31b6eb7c8b1e1742af70d205b357e955d0dbaec1", "chars": 13}}, "ok": true, "error": null, "elapsed_ms": 230.21}
+{"phase": "started", "call_id": null, "tool": "search_text", "arguments": {"query": {"sha256": "ae342594178c5afc26a7bc9a163da827ff78b82e56fdfcd25c38b264aea1a07e", "chars": 10}}, "ok": null, "error": null, "elapsed_ms": 0}
+{"phase": "completed", "call_id": null, "tool": "search_text", "arguments": {"query": {"sha256": "ae342594178c5afc26a7bc9a163da827ff78b82e56fdfcd25c38b264aea1a07e", "chars": 10}}, "ok": true, "error": null, "elapsed_ms": 91.15}

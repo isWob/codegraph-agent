@@ -1,0 +1,16 @@
+{"id":"citation-grounding","query":"Who corrects model generated citation line numbers using original source snippets?","targets":"api.services.codemap::_ground_citations"}
+{"id":"snippet-lines","query":"find function that calculates snippet start and end line numbers from text","targets":"api.services.codemap::_locate_snippet"}
+{"id":"repair-trailing-comma","query":"find function that removes trailing commas in LLM JSON","targets":"api.services.codemap::_repair_json"}
+{"id":"balanced-json","query":"which function scans balanced braces while ignoring quotes","targets":"api.services.codemap::_extract_json"}
+{"id":"retry-json","query":"which function retries when a model response is invalid JSON","targets":"api.services.codemap::_generate_json"}
+{"id":"collect-stream","query":"function that joins streaming completion chunks into one string","targets":"api.services.codemap::_collect_stream"}
+{"id":"generate-map","query":"Where is model output converted into an initial codemap skeleton?","targets":"api.services.codemap::generate_codemap"}
+{"id":"progress-jsonl","query":"Which helper creates newline-delimited JSON progress events?","targets":"api.services.codemap::_event"}
+{"id":"phase-event","query":"Which function creates phase status events?","targets":"api.services.codemap::_phase"}
+{"id":"encoding-fallback","query":"function reads source files utf8 with gbk fallback","targets":"api.services.codemap::_read_source"}
+{"id":"repo-traversal","query":"function guards repo file reads against path traversal","targets":"api.services.codemap::read_repo_file"}
+{"id":"citation-link","query":"function renders code citation links and line anchors","targets":"api.services.wiki.content::_citation_link"}
+{"id":"format-retrieval","query":"which helper formats retrieved chunks with file paths and source line ranges","targets":"api.services.codemap::_format_context"}
+{"id":"stream-collect","query":"How are asynchronous model stream calls collected?","targets":"api.services.codemap::_collect_stream"}
+{"id":"citation-cache","query":"Where are invalid citations skipped and file content cached before line grounding?","targets":"api.services.codemap::_ground_citations"}
+{"id":"line-anchor","query":"which helper makes github gitlab or bitbucket line anchors","targets":"api.services.wiki.content::_line_anchor"}

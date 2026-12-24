@@ -1,0 +1,1558 @@
+{
+  "generated_at_utc": "2026-12-23T09:12:13+00:00",
+  "task_file": "projects\\codegraph-agent\\benchmarks\\multi_repo_tasks.jsonl",
+  "task_sha256": "50d43c5da307ab687a9480a795040fc1cb874f52dae25fdb00d3c2c861abc678",
+  "repositories": {
+    "projects/codegraph-agent": {
+      "fingerprint": "e2760edfe327723e02743c70ed7b48ee583f6e6dc2e1b2280811107d7093615d",
+      "file_count": 17,
+      "symbol_count": 287,
+      "parse_errors": 0
+    },
+    "projects/deepwiki-open": {
+      "fingerprint": "0f408120bb63d2493313034fd99a0293477473aeeb3fa3c584132c2721bc6853",
+      "file_count": 73,
+      "symbol_count": 780,
+      "parse_errors": 0
+    },
+    "projects/open_deep_research": {
+      "fingerprint": "bbce87944aaad9787b0a41d2cc71d043e4d400bb14b18a74111a8b8ed2458e66",
+      "file_count": 22,
+      "symbol_count": 421,
+      "parse_errors": 0
+    }
+  },
+  "task_count": 12,
+  "answerable_count": 9,
+  "no_answer_count": 3,
+  "k": 5,
+  "modes": {
+    "lexical": {
+      "answerable_retrieval": {
+        "hit_at_k": 6,
+        "denominator": 9,
+        "hit_rate": 0.6667,
+        "mrr_at_k": 0.4111
+      },
+      "no_answer_tasks": 3,
+      "per_repo": {
+        "projects/codegraph-agent": {
+          "answerable_tasks": 3,
+          "hit_at_k": 2,
+          "denominator": 3,
+          "hit_rate": 0.6667
+        },
+        "projects/deepwiki-open": {
+          "answerable_tasks": 3,
+          "hit_at_k": 1,
+          "denominator": 3,
+          "hit_rate": 0.3333
+        },
+        "projects/open_deep_research": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        }
+      },
+      "threshold_curve": [
+        {
+          "min_target_score": 0,
+          "answerable_accepted": 6,
+          "answerable_total": 9,
+          "no_answer_abstained": 0,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 3,
+          "balanced_accuracy": 0.3333
+        },
+        {
+          "min_target_score": 20,
+          "answerable_accepted": 1,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5556
+        },
+        {
+          "min_target_score": 40,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 60,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 80,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 100,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 120,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 150,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        }
+      ],
+      "rows": [
+        {
+          "id": "deepwiki-ground-citations",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function finds the true source line range for a generated code citation snippet?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "target_rank": 8,
+          "target_score": 2.525,
+          "top_score": 8.745,
+          "top": [
+            {
+              "id": "api.schemas.codemap::CodeMapCitation.snippet",
+              "score": 8.745
+            },
+            {
+              "id": "api.schemas.codemap::CodeMapStep.code",
+              "score": 8.68
+            },
+            {
+              "id": "api.schemas.codemap::CodeMapStep.citation",
+              "score": 8.68
+            },
+            {
+              "id": "api.schemas.auth::AuthorizationConfig.code",
+              "score": 8.615
+            },
+            {
+              "id": "tests.backend.services.test_wiki_task::test_generate_page_strips_fences_and_resolves_citations.fake_research_chat.gen",
+              "score": 8.4
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-data-pipeline",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function prepares the document ingestion and vector database pipeline components?",
+          "targets": [
+            "api.rag.pipeline::prepare_data_pipeline"
+          ],
+          "target_rank": 8,
+          "target_score": 2.0375,
+          "top_score": 20.0,
+          "top": [
+            {
+              "id": "tests.backend.services.test_wiki_content::BASE",
+              "score": 20.0
+            },
+            {
+              "id": "api.services.wiki.tasks::_generate_pages.one",
+              "score": 8.0
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_database",
+              "score": 2.85625
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_db_index",
+              "score": 2.475
+            },
+            {
+              "id": "api.rag.rag::RAG.prepare_retriever",
+              "score": 2.1125
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-save-documents",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function transforms document chunks and saves them to the vector database?",
+          "targets": [
+            "api.rag.pipeline::transform_documents_and_save_to_db"
+          ],
+          "target_rank": 2,
+          "target_score": 3.91875,
+          "top_score": 20.0,
+          "top": [
+            {
+              "id": "tests.backend.services.test_wiki_content::BASE",
+              "score": 20.0
+            },
+            {
+              "id": "api.rag.pipeline::transform_documents_and_save_to_db",
+              "score": 3.91875
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_db_index",
+              "score": 1.69375
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_database",
+              "score": 1.65
+            },
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 1.5375
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-no-cuda-kernel",
+          "repo": "projects/deepwiki-open",
+          "answerable": false,
+          "query": "Which CUDA kernel performs GPU vector addition for PostgreSQL table updates?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 0.68333,
+          "top": [
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_db_index._embedding_vector_length",
+              "score": 0.68333
+            },
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 0.68333
+            },
+            {
+              "id": "api.clients.dashscope::DashScopeToEmbeddings",
+              "score": 0.27222
+            },
+            {
+              "id": "api.clients.dashscope::DashScopeToEmbeddings.__call__",
+              "score": 0.27222
+            },
+            {
+              "id": "api.clients.bedrock::BedrockClient.__setstate__",
+              "score": 0.21667
+            }
+          ]
+        },
+        {
+          "id": "research-supervisor",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which supervisor function calls the model to decide whether to dispatch research tasks or finish?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::supervisor"
+          ],
+          "target_rank": 1,
+          "target_score": 22.255,
+          "top_score": 22.255,
+          "top": [
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor",
+              "score": 22.255
+            },
+            {
+              "id": "src.legacy.multi_agent::supervisor",
+              "score": 21.74
+            },
+            {
+              "id": "src.legacy.state::Section.research",
+              "score": 8.68
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor_tools",
+              "score": 2.37
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::write_research_brief",
+              "score": 2.16
+            }
+          ]
+        },
+        {
+          "id": "research-parallel-workers",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which function handles ConductResearch supervisor tool calls, awaits asyncio.gather, and returns research observations?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::supervisor_tools"
+          ],
+          "target_rank": 5,
+          "target_score": 3.49167,
+          "top_score": 22.05833,
+          "top": [
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor",
+              "score": 22.05833
+            },
+            {
+              "id": "src.open_deep_research.state::ConductResearch",
+              "score": 21.30833
+            },
+            {
+              "id": "src.legacy.multi_agent::supervisor",
+              "score": 21.3
+            },
+            {
+              "id": "src.legacy.state::Section.research",
+              "score": 8.5125
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor_tools",
+              "score": 3.49167
+            }
+          ]
+        },
+        {
+          "id": "research-final-report",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which function creates the final report from completed research summaries?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::final_report_generation"
+          ],
+          "target_rank": 2,
+          "target_score": 3.75,
+          "top_score": 8.97143,
+          "top": [
+            {
+              "id": "src.legacy.state::Section.research",
+              "score": 8.97143
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::final_report_generation",
+              "score": 3.75
+            },
+            {
+              "id": "src.legacy.graph::compile_final_report",
+              "score": 2.62143
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::compress_research",
+              "score": 2.52143
+            },
+            {
+              "id": "src.legacy.graph::gather_completed_sections",
+              "score": 2.27857
+            }
+          ]
+        },
+        {
+          "id": "research-no-rust-kernel",
+          "repo": "projects/open_deep_research",
+          "answerable": false,
+          "query": "Which Rust module launches CUDA kernels for vector addition?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 0.27857,
+          "top": [
+            {
+              "id": "src.legacy.utils::split_and_rerank_search_results",
+              "score": 0.27857
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_openai_token_limit",
+              "score": 0.27857
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_anthropic_token_limit",
+              "score": 0.27857
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_gemini_token_limit",
+              "score": 0.27857
+            },
+            {
+              "id": "src.legacy.utils::azureaisearch_search_async",
+              "score": 0.09286
+            }
+          ]
+        },
+        {
+          "id": "codegraph-index",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function builds the versioned Python symbol index from a repository root?",
+          "targets": [
+            "codegraph_agent::build_index"
+          ],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 21.04375,
+          "top": [
+            {
+              "id": "symbols::index",
+              "score": 21.04375
+            },
+            {
+              "id": "agent_runner::ROOT",
+              "score": 20.76875
+            },
+            {
+              "id": "benchmarks.run_benchmarks::ROOT",
+              "score": 20.76875
+            },
+            {
+              "id": "benchmarks.run_multi_repo_benchmark::ROOT",
+              "score": 20.76875
+            },
+            {
+              "id": "examples.coding_loop_demo::ROOT",
+              "score": 20.76875
+            }
+          ]
+        },
+        {
+          "id": "codegraph-search-ranking",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function scores indexed symbols using lexical BM25 fields and graph evidence?",
+          "targets": [
+            "codegraph_agent::search"
+          ],
+          "target_rank": 2,
+          "target_score": 1.63182,
+          "top_score": 20.75909,
+          "top": [
+            {
+              "id": "symbols::index",
+              "score": 20.75909
+            },
+            {
+              "id": "codegraph_agent::search",
+              "score": 1.63182
+            },
+            {
+              "id": "codegraph_agent::_bm25_from_postings",
+              "score": 1.49091
+            },
+            {
+              "id": "tests.test_codegraph::IndexTests.test_search_and_graph_evidence",
+              "score": 1.47273
+            },
+            {
+              "id": "agent_tools::build_logic_graph",
+              "score": 1.06818
+            }
+          ]
+        },
+        {
+          "id": "codegraph-langgraph-run",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function compiles the LangGraph agent and invokes it with a model, workspace and optional checkpoint?",
+          "targets": [
+            "langgraph_runner::run_agent_langgraph"
+          ],
+          "target_rank": 1,
+          "target_score": 2.76111,
+          "top_score": 2.76111,
+          "top": [
+            {
+              "id": "langgraph_runner::run_agent_langgraph",
+              "score": 2.76111
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_tool_loop_returns_to_model_and_checkpoints",
+              "score": 2.72778
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_sqlite_checkpoint_can_resume_after_provider_failure",
+              "score": 2.11667
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_can_use_opt_in_sqlite_checkpoint",
+              "score": 2.04444
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_fake_model_runs_repair_and_test_feedback",
+              "score": 2.04444
+            }
+          ]
+        },
+        {
+          "id": "codegraph-no-sql-trigger",
+          "repo": "projects/codegraph-agent",
+          "answerable": false,
+          "query": "Which PostgreSQL trigger sends email whenever a customer database row changes?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 0.68333,
+          "top": [
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_context_budget_stops_before_sending_oversized_context",
+              "score": 0.68333
+            },
+            {
+              "id": "memory_store::MemoryStore._public",
+              "score": 0.23889
+            },
+            {
+              "id": "agent_tools::build_logic_graph",
+              "score": 0.21667
+            },
+            {
+              "id": "benchmarks.run_benchmarks::main",
+              "score": 0.21667
+            },
+            {
+              "id": "benchmarks.run_multi_repo_benchmark::load_tasks",
+              "score": 0.21667
+            }
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "answerable_retrieval": {
+        "hit_at_k": 9,
+        "denominator": 9,
+        "hit_rate": 1.0,
+        "mrr_at_k": 0.5926
+      },
+      "no_answer_tasks": 3,
+      "per_repo": {
+        "projects/codegraph-agent": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        },
+        "projects/deepwiki-open": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        },
+        "projects/open_deep_research": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        }
+      },
+      "threshold_curve": [
+        {
+          "min_target_score": 0,
+          "answerable_accepted": 9,
+          "answerable_total": 9,
+          "no_answer_abstained": 0,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 3,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 20,
+          "answerable_accepted": 9,
+          "answerable_total": 9,
+          "no_answer_abstained": 1,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 2,
+          "balanced_accuracy": 0.6667
+        },
+        {
+          "min_target_score": 40,
+          "answerable_accepted": 9,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 1.0
+        },
+        {
+          "min_target_score": 60,
+          "answerable_accepted": 7,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.8889
+        },
+        {
+          "min_target_score": 80,
+          "answerable_accepted": 5,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.7778
+        },
+        {
+          "min_target_score": 100,
+          "answerable_accepted": 1,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5556
+        },
+        {
+          "min_target_score": 120,
+          "answerable_accepted": 1,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5556
+        },
+        {
+          "min_target_score": 150,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        }
+      ],
+      "rows": [
+        {
+          "id": "deepwiki-ground-citations",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function finds the true source line range for a generated code citation snippet?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "target_rank": 2,
+          "target_score": 92.11985,
+          "top_score": 94.36624,
+          "top": [
+            {
+              "id": "api.services.codemap::_locate_snippet",
+              "score": 94.36624
+            },
+            {
+              "id": "api.services.codemap::_ground_citations",
+              "score": 92.11985
+            },
+            {
+              "id": "api.schemas.codemap::CodeMapCitation.snippet",
+              "score": 67.95211
+            },
+            {
+              "id": "tests.backend.services.test_wiki_content::test_single_line_citation",
+              "score": 64.12252
+            },
+            {
+              "id": "api.schemas.codemap::CodeMapStep.code",
+              "score": 59.20213
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-data-pipeline",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function prepares the document ingestion and vector database pipeline components?",
+          "targets": [
+            "api.rag.pipeline::prepare_data_pipeline"
+          ],
+          "target_rank": 3,
+          "target_score": 80.1336,
+          "top_score": 91.14461,
+          "top": [
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_database",
+              "score": 91.14461
+            },
+            {
+              "id": "tests.unit.test_all_embedders::TestDataPipelineFunctions.test_prepare_data_pipeline",
+              "score": 84.51888
+            },
+            {
+              "id": "api.rag.pipeline::prepare_data_pipeline",
+              "score": 80.1336
+            },
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 76.33142
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_db_index._embedding_vector_length",
+              "score": 70.11857
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-save-documents",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function transforms document chunks and saves them to the vector database?",
+          "targets": [
+            "api.rag.pipeline::transform_documents_and_save_to_db"
+          ],
+          "target_rank": 1,
+          "target_score": 126.15513,
+          "top_score": 126.15513,
+          "top": [
+            {
+              "id": "api.rag.pipeline::transform_documents_and_save_to_db",
+              "score": 126.15513
+            },
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 76.33142
+            },
+            {
+              "id": "tests.unit.test_google_embedder::test_document_processing",
+              "score": 56.38288
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.reset_database",
+              "score": 53.90951
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_database",
+              "score": 48.95953
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-no-cuda-kernel",
+          "repo": "projects/deepwiki-open",
+          "answerable": false,
+          "query": "Which CUDA kernel performs GPU vector addition for PostgreSQL table updates?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 39.69227,
+          "top": [
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 39.69227
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_db_index._embedding_vector_length",
+              "score": 38.39609
+            },
+            {
+              "id": "api.clients.dashscope::DashScopeToEmbeddings.__call__",
+              "score": 11.99694
+            },
+            {
+              "id": "tests.backend.services.test_wiki_task::test_page_failure_yields_placeholder_but_completes.fake_save",
+              "score": 11.74867
+            },
+            {
+              "id": "tests.backend.services.test_wiki_task::test_determine_structure_passes_file_filters.fake_tree",
+              "score": 11.64495
+            }
+          ]
+        },
+        {
+          "id": "research-supervisor",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which supervisor function calls the model to decide whether to dispatch research tasks or finish?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::supervisor"
+          ],
+          "target_rank": 2,
+          "target_score": 82.15112,
+          "top_score": 83.01526,
+          "top": [
+            {
+              "id": "src.legacy.multi_agent::supervisor",
+              "score": 83.01526
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor",
+              "score": 82.15112
+            },
+            {
+              "id": "src.legacy.multi_agent::research_agent",
+              "score": 55.3533
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor_tools",
+              "score": 55.31696
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::write_research_brief",
+              "score": 48.28463
+            }
+          ]
+        },
+        {
+          "id": "research-parallel-workers",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which function handles ConductResearch supervisor tool calls, awaits asyncio.gather, and returns research observations?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::supervisor_tools"
+          ],
+          "target_rank": 1,
+          "target_score": 98.5148,
+          "top_score": 98.5148,
+          "top": [
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor_tools",
+              "score": 98.5148
+            },
+            {
+              "id": "src.open_deep_research.state::ConductResearch",
+              "score": 93.17658
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor",
+              "score": 86.8146
+            },
+            {
+              "id": "src.legacy.multi_agent::supervisor_tools",
+              "score": 85.41356
+            },
+            {
+              "id": "src.legacy.multi_agent::research_agent_tools",
+              "score": 80.13174
+            }
+          ]
+        },
+        {
+          "id": "research-final-report",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which function creates the final report from completed research summaries?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::final_report_generation"
+          ],
+          "target_rank": 1,
+          "target_score": 67.97249,
+          "top_score": 67.97249,
+          "top": [
+            {
+              "id": "src.open_deep_research.deep_researcher::final_report_generation",
+              "score": 67.97249
+            },
+            {
+              "id": "src.legacy.graph::compile_final_report",
+              "score": 62.0717
+            },
+            {
+              "id": "src.open_deep_research.state::Summary",
+              "score": 56.08763
+            },
+            {
+              "id": "src.open_deep_research.state::AgentState.final_report",
+              "score": 53.61776
+            },
+            {
+              "id": "src.legacy.graph::gather_completed_sections",
+              "score": 51.26296
+            }
+          ]
+        },
+        {
+          "id": "research-no-rust-kernel",
+          "repo": "projects/open_deep_research",
+          "answerable": false,
+          "query": "Which Rust module launches CUDA kernels for vector addition?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 11.61255,
+          "top": [
+            {
+              "id": "src.legacy.utils::split_and_rerank_search_results",
+              "score": 11.61255
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_anthropic_token_limit",
+              "score": 10.14516
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_gemini_token_limit",
+              "score": 9.275
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_openai_token_limit",
+              "score": 8.44838
+            },
+            {
+              "id": "src.legacy.utils::azureaisearch_search_async.do_search",
+              "score": 4.00112
+            }
+          ]
+        },
+        {
+          "id": "codegraph-index",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function builds the versioned Python symbol index from a repository root?",
+          "targets": [
+            "codegraph_agent::build_index"
+          ],
+          "target_rank": 4,
+          "target_score": 50.28688,
+          "top_score": 60.55595,
+          "top": [
+            {
+              "id": "symbols::index",
+              "score": 60.55595
+            },
+            {
+              "id": "codegraph_agent::INDEX_VERSION",
+              "score": 60.25177
+            },
+            {
+              "id": "tests.test_codegraph::IndexTests.test_index_roundtrip_and_unsupported_version",
+              "score": 58.00921
+            },
+            {
+              "id": "codegraph_agent::build_index",
+              "score": 50.28688
+            },
+            {
+              "id": "agent_runner::ROOT",
+              "score": 49.54228
+            }
+          ]
+        },
+        {
+          "id": "codegraph-search-ranking",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function scores indexed symbols using lexical BM25 fields and graph evidence?",
+          "targets": [
+            "codegraph_agent::search"
+          ],
+          "target_rank": 4,
+          "target_score": 53.38049,
+          "top_score": 98.89018,
+          "top": [
+            {
+              "id": "codegraph_agent::_bm25_from_postings",
+              "score": 98.89018
+            },
+            {
+              "id": "tests.test_codegraph::IndexTests.test_search_and_graph_evidence",
+              "score": 73.01872
+            },
+            {
+              "id": "symbols::index",
+              "score": 60.55595
+            },
+            {
+              "id": "codegraph_agent::search",
+              "score": 53.38049
+            },
+            {
+              "id": "agent_tools::trace_symbol",
+              "score": 47.30808
+            }
+          ]
+        },
+        {
+          "id": "codegraph-langgraph-run",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function compiles the LangGraph agent and invokes it with a model, workspace and optional checkpoint?",
+          "targets": [
+            "langgraph_runner::run_agent_langgraph"
+          ],
+          "target_rank": 2,
+          "target_score": 76.40516,
+          "top_score": 82.22845,
+          "top": [
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_tool_loop_returns_to_model_and_checkpoints",
+              "score": 82.22845
+            },
+            {
+              "id": "langgraph_runner::run_agent_langgraph",
+              "score": 76.40516
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_sqlite_checkpoint_can_resume_after_provider_failure",
+              "score": 62.82228
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_can_use_opt_in_sqlite_checkpoint",
+              "score": 62.23142
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_fake_model_runs_repair_and_test_feedback",
+              "score": 52.0789
+            }
+          ]
+        },
+        {
+          "id": "codegraph-no-sql-trigger",
+          "repo": "projects/codegraph-agent",
+          "answerable": false,
+          "query": "Which PostgreSQL trigger sends email whenever a customer database row changes?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 28.90814,
+          "top": [
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_context_budget_stops_before_sending_oversized_context",
+              "score": 28.90814
+            },
+            {
+              "id": "memory_store::MemoryStore._public",
+              "score": 13.24083
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_can_use_opt_in_sqlite_checkpoint",
+              "score": 13.00518
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_chat_completions_http_adapter_roundtrip_local_only.Handler.do_POST",
+              "score": 12.28665
+            },
+            {
+              "id": "benchmarks.run_multi_repo_benchmark::load_tasks",
+              "score": 10.32968
+            }
+          ]
+        }
+      ]
+    },
+    "graph": {
+      "answerable_retrieval": {
+        "hit_at_k": 9,
+        "denominator": 9,
+        "hit_rate": 1.0,
+        "mrr_at_k": 0.6759
+      },
+      "no_answer_tasks": 3,
+      "per_repo": {
+        "projects/codegraph-agent": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        },
+        "projects/deepwiki-open": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        },
+        "projects/open_deep_research": {
+          "answerable_tasks": 3,
+          "hit_at_k": 3,
+          "denominator": 3,
+          "hit_rate": 1.0
+        }
+      },
+      "threshold_curve": [
+        {
+          "min_target_score": 0,
+          "answerable_accepted": 9,
+          "answerable_total": 9,
+          "no_answer_abstained": 0,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 3,
+          "balanced_accuracy": 0.5
+        },
+        {
+          "min_target_score": 20,
+          "answerable_accepted": 9,
+          "answerable_total": 9,
+          "no_answer_abstained": 1,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 2,
+          "balanced_accuracy": 0.6667
+        },
+        {
+          "min_target_score": 40,
+          "answerable_accepted": 9,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 1.0
+        },
+        {
+          "min_target_score": 60,
+          "answerable_accepted": 8,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.9444
+        },
+        {
+          "min_target_score": 80,
+          "answerable_accepted": 6,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.8333
+        },
+        {
+          "min_target_score": 100,
+          "answerable_accepted": 2,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.6111
+        },
+        {
+          "min_target_score": 120,
+          "answerable_accepted": 1,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5556
+        },
+        {
+          "min_target_score": 150,
+          "answerable_accepted": 0,
+          "answerable_total": 9,
+          "no_answer_abstained": 3,
+          "no_answer_total": 3,
+          "false_answer_on_no_answer": 0,
+          "balanced_accuracy": 0.5
+        }
+      ],
+      "rows": [
+        {
+          "id": "deepwiki-ground-citations",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function finds the true source line range for a generated code citation snippet?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "target_rank": 2,
+          "target_score": 98.72548,
+          "top_score": 102.26428,
+          "top": [
+            {
+              "id": "api.services.codemap::_locate_snippet",
+              "score": 102.26428
+            },
+            {
+              "id": "api.services.codemap::_ground_citations",
+              "score": 98.72548
+            },
+            {
+              "id": "api.schemas.codemap::CodeMapCitation.snippet",
+              "score": 67.95211
+            },
+            {
+              "id": "tests.backend.services.test_wiki_content::test_single_line_citation",
+              "score": 64.12252
+            },
+            {
+              "id": "api.schemas.codemap::CodeMapStep.code",
+              "score": 59.20213
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-data-pipeline",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function prepares the document ingestion and vector database pipeline components?",
+          "targets": [
+            "api.rag.pipeline::prepare_data_pipeline"
+          ],
+          "target_rank": 2,
+          "target_score": 93.65662,
+          "top_score": 97.63081,
+          "top": [
+            {
+              "id": "tests.unit.test_all_embedders::TestDataPipelineFunctions.test_prepare_data_pipeline",
+              "score": 97.63081
+            },
+            {
+              "id": "api.rag.pipeline::prepare_data_pipeline",
+              "score": 93.65662
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_database",
+              "score": 91.14461
+            },
+            {
+              "id": "tests.unit.test_all_embedders::TestIssuesIdentified.test_binary_assumptions_in_data_pipeline",
+              "score": 83.05193
+            },
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 76.33142
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-save-documents",
+          "repo": "projects/deepwiki-open",
+          "answerable": true,
+          "query": "Which function transforms document chunks and saves them to the vector database?",
+          "targets": [
+            "api.rag.pipeline::transform_documents_and_save_to_db"
+          ],
+          "target_rank": 1,
+          "target_score": 126.15513,
+          "top_score": 126.15513,
+          "top": [
+            {
+              "id": "api.rag.pipeline::transform_documents_and_save_to_db",
+              "score": 126.15513
+            },
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 76.33142
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.reset_database",
+              "score": 58.12816
+            },
+            {
+              "id": "tests.unit.test_google_embedder::test_document_processing",
+              "score": 56.38288
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_database",
+              "score": 52.73319
+            }
+          ]
+        },
+        {
+          "id": "deepwiki-no-cuda-kernel",
+          "repo": "projects/deepwiki-open",
+          "answerable": false,
+          "query": "Which CUDA kernel performs GPU vector addition for PostgreSQL table updates?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 39.69227,
+          "top": [
+            {
+              "id": "api.rag.rag::_get_document_vector_size",
+              "score": 39.69227
+            },
+            {
+              "id": "api.rag.pipeline::DatabaseManager.prepare_db_index._embedding_vector_length",
+              "score": 38.39609
+            },
+            {
+              "id": "api.clients.dashscope::DashScopeToEmbeddings.__call__",
+              "score": 11.99694
+            },
+            {
+              "id": "tests.backend.services.test_wiki_task::test_page_failure_yields_placeholder_but_completes.fake_save",
+              "score": 11.74867
+            },
+            {
+              "id": "tests.backend.services.test_wiki_task::test_determine_structure_passes_file_filters.fake_tree",
+              "score": 11.64495
+            }
+          ]
+        },
+        {
+          "id": "research-supervisor",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which supervisor function calls the model to decide whether to dispatch research tasks or finish?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::supervisor"
+          ],
+          "target_rank": 2,
+          "target_score": 82.15112,
+          "top_score": 83.01526,
+          "top": [
+            {
+              "id": "src.legacy.multi_agent::supervisor",
+              "score": 83.01526
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor",
+              "score": 82.15112
+            },
+            {
+              "id": "src.legacy.multi_agent::research_agent",
+              "score": 55.3533
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor_tools",
+              "score": 55.31696
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::write_research_brief",
+              "score": 48.28463
+            }
+          ]
+        },
+        {
+          "id": "research-parallel-workers",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which function handles ConductResearch supervisor tool calls, awaits asyncio.gather, and returns research observations?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::supervisor_tools"
+          ],
+          "target_rank": 1,
+          "target_score": 98.5148,
+          "top_score": 98.5148,
+          "top": [
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor_tools",
+              "score": 98.5148
+            },
+            {
+              "id": "src.open_deep_research.state::ConductResearch",
+              "score": 93.17658
+            },
+            {
+              "id": "src.open_deep_research.deep_researcher::supervisor",
+              "score": 86.8146
+            },
+            {
+              "id": "src.legacy.multi_agent::supervisor_tools",
+              "score": 85.41356
+            },
+            {
+              "id": "src.legacy.multi_agent::research_agent_tools",
+              "score": 80.13174
+            }
+          ]
+        },
+        {
+          "id": "research-final-report",
+          "repo": "projects/open_deep_research",
+          "answerable": true,
+          "query": "Which function creates the final report from completed research summaries?",
+          "targets": [
+            "src.open_deep_research.deep_researcher::final_report_generation"
+          ],
+          "target_rank": 1,
+          "target_score": 67.97249,
+          "top_score": 67.97249,
+          "top": [
+            {
+              "id": "src.open_deep_research.deep_researcher::final_report_generation",
+              "score": 67.97249
+            },
+            {
+              "id": "src.legacy.graph::compile_final_report",
+              "score": 62.0717
+            },
+            {
+              "id": "src.open_deep_research.state::Summary",
+              "score": 56.08763
+            },
+            {
+              "id": "src.open_deep_research.state::AgentState.final_report",
+              "score": 53.61776
+            },
+            {
+              "id": "src.legacy.graph::gather_completed_sections",
+              "score": 51.26296
+            }
+          ]
+        },
+        {
+          "id": "research-no-rust-kernel",
+          "repo": "projects/open_deep_research",
+          "answerable": false,
+          "query": "Which Rust module launches CUDA kernels for vector addition?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 11.61255,
+          "top": [
+            {
+              "id": "src.legacy.utils::split_and_rerank_search_results",
+              "score": 11.61255
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_anthropic_token_limit",
+              "score": 10.14516
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_gemini_token_limit",
+              "score": 9.275
+            },
+            {
+              "id": "src.open_deep_research.utils::_check_openai_token_limit",
+              "score": 8.44838
+            },
+            {
+              "id": "src.legacy.utils::azureaisearch_search_async.do_search",
+              "score": 4.00112
+            }
+          ]
+        },
+        {
+          "id": "codegraph-index",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function builds the versioned Python symbol index from a repository root?",
+          "targets": [
+            "codegraph_agent::build_index"
+          ],
+          "target_rank": 4,
+          "target_score": 59.56836,
+          "top_score": 66.34878,
+          "top": [
+            {
+              "id": "tests.test_codegraph::IndexTests.test_index_roundtrip_and_unsupported_version",
+              "score": 66.34878
+            },
+            {
+              "id": "symbols::index",
+              "score": 60.55595
+            },
+            {
+              "id": "codegraph_agent::INDEX_VERSION",
+              "score": 60.25177
+            },
+            {
+              "id": "codegraph_agent::build_index",
+              "score": 59.56836
+            },
+            {
+              "id": "agent_runner::ROOT",
+              "score": 49.54228
+            }
+          ]
+        },
+        {
+          "id": "codegraph-search-ranking",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function scores indexed symbols using lexical BM25 fields and graph evidence?",
+          "targets": [
+            "codegraph_agent::search"
+          ],
+          "target_rank": 3,
+          "target_score": 66.1443,
+          "top_score": 104.18172,
+          "top": [
+            {
+              "id": "codegraph_agent::_bm25_from_postings",
+              "score": 104.18172
+            },
+            {
+              "id": "tests.test_codegraph::IndexTests.test_search_and_graph_evidence",
+              "score": 77.64883
+            },
+            {
+              "id": "codegraph_agent::search",
+              "score": 66.1443
+            },
+            {
+              "id": "symbols::index",
+              "score": 60.55595
+            },
+            {
+              "id": "agent_tools::trace_symbol",
+              "score": 47.30808
+            }
+          ]
+        },
+        {
+          "id": "codegraph-langgraph-run",
+          "repo": "projects/codegraph-agent",
+          "answerable": true,
+          "query": "Which function compiles the LangGraph agent and invokes it with a model, workspace and optional checkpoint?",
+          "targets": [
+            "langgraph_runner::run_agent_langgraph"
+          ],
+          "target_rank": 1,
+          "target_score": 112.31739,
+          "top_score": 112.31739,
+          "top": [
+            {
+              "id": "langgraph_runner::run_agent_langgraph",
+              "score": 112.31739
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_tool_loop_returns_to_model_and_checkpoints",
+              "score": 88.0373
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_sqlite_checkpoint_can_resume_after_provider_failure",
+              "score": 80.2488
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_can_use_opt_in_sqlite_checkpoint",
+              "score": 68.04026
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_fake_model_runs_repair_and_test_feedback",
+              "score": 57.88774
+            }
+          ]
+        },
+        {
+          "id": "codegraph-no-sql-trigger",
+          "repo": "projects/codegraph-agent",
+          "answerable": false,
+          "query": "Which PostgreSQL trigger sends email whenever a customer database row changes?",
+          "targets": [],
+          "target_rank": null,
+          "target_score": null,
+          "top_score": 28.90814,
+          "top": [
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_context_budget_stops_before_sending_oversized_context",
+              "score": 28.90814
+            },
+            {
+              "id": "memory_store::MemoryStore._public",
+              "score": 13.24083
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_langgraph_can_use_opt_in_sqlite_checkpoint",
+              "score": 13.00518
+            },
+            {
+              "id": "tests.test_agent_runner::RunnerTests.test_chat_completions_http_adapter_roundtrip_local_only.Handler.do_POST",
+              "score": 12.28665
+            },
+            {
+              "id": "codegraph_agent::build_index",
+              "score": 11.6913
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "limitations": [
+    "Small hand-written development set. Labels are not blinded.",
+    "All indexed repositories are local Python projects. This does not validate other languages.",
+    "No-answer threshold curve uses an uncalibrated score sweep. It does not validate model refusal behavior.",
+    "This benchmark measures symbol retrieval only. It does not measure LLM repair success, latency, or cost."
+  ]
+}

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.tmp
+.env
+.env.*
+!.env.example
+artifacts/deepwiki-index.json
+artifacts/evaluation.json
+.venv/
+.env.*
+!.env.example
+artifacts/*.sqlite*
+artifacts/service-runs/
+.codegraph-agent/runs/
+.codegraph-agent/memory.sqlite*

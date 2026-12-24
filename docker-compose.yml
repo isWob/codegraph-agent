@@ -1,0 +1,31 @@
+services:
+  codegraph-agent:
+    build:
+      context: ../..
+      dockerfile: projects/codegraph-agent/Dockerfile
+    env_file:
+      - .env
+    environment:
+      CODEGRAPH_WORKSPACE: /workspace
+      CODEGRAPH_INDEX: /data/deepwiki-index.json
+      CODEGRAPH_RUNS_DIR: /data/runs
+      CODEGRAPH_MEMORY_DB: /data/runs/memory.sqlite
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - type: bind
+        source: ${CODEGRAPH_HOST_WORKSPACE:-../../projects/deepwiki-open}
+        target: /workspace
+        read_only: ${CODEGRAPH_WORKSPACE_READ_ONLY:-true}
+      - ./artifacts:/data:rw
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped

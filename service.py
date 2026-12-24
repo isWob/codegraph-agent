@@ -1,0 +1,494 @@
+from __future__ import annotations
+
+import hmac
+import hashlib
+import os
+import re
+import threading
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+import agent_tools
+import codegraph_agent as cg
+from agent_runner import ChatCompletions
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.staticfiles import StaticFiles
+from langgraph_runner import run_agent_langgraph
+from memory_store import MemoryStore, scope_for_workspace
+from pydantic import BaseModel, Field
+from workspace_tools import WorkspaceTools
+from conversation_store import ConversationStore
+
+app = FastAPI(title="CodeGraph Agent Service", version="1.0.0")
+MAX_CONCURRENT = max(1, min(int(os.getenv("CODEGRAPH_MAX_CONCURRENT_RUNS", "2")), 16))
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+RUNS_DIR = Path(os.getenv("CODEGRAPH_RUNS_DIR", "projects/codegraph-agent/artifacts/service-runs"))
+
+
+def _memory_store() -> MemoryStore:
+    path = Path(os.getenv("CODEGRAPH_MEMORY_DB", str(RUNS_DIR / "memory.sqlite")))
+    return MemoryStore(path)
+
+
+def _conversation_store() -> ConversationStore:
+    path = Path(os.getenv("CODEGRAPH_CONVERSATION_DB", str(RUNS_DIR / "conversations.sqlite")))
+    return ConversationStore(path)
+
+
+def _request_memory_scope(workspace_root: Path) -> str:
+    # 以认证 Key 的指纹区分调用方，不保存或返回原始密钥。
+    import hashlib
+    configured_namespace = os.getenv("CODEGRAPH_MEMORY_NAMESPACE", "").strip()
+    if configured_namespace:
+        return scope_for_workspace(workspace_root, configured_namespace)
+    token_hash = hashlib.sha256(os.getenv("CODEGRAPH_SERVICE_API_KEY", "").encode("utf-8")).hexdigest()
+    return scope_for_workspace(workspace_root, token_hash)
+
+
+class AgentRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=6000)
+    conversation_id: str | None = Field(default=None, max_length=32)
+
+
+class LogicGraphRequest(BaseModel):
+    symbol_id: str = Field(min_length=1, max_length=500)
+    direction: str = Field(default="both", pattern="^(calls|called_by|both)$")
+    depth: int = Field(default=2, ge=1, le=4)
+    node_limit: int = Field(default=60, ge=1, le=200)
+
+
+class MemoryCreateRequest(BaseModel):
+    kind: str = Field(pattern="^(preference|constraint|project_note|code_finding)$")
+    subject: str = Field(min_length=1, max_length=300)
+    content: str = Field(min_length=1, max_length=6000)
+    source: str = Field(min_length=1, max_length=1000)
+    reason: str = Field(min_length=1, max_length=1000)
+    ttl_days: int | None = Field(default=None, ge=1, le=3650)
+    supersedes_id: str | None = Field(default=None, max_length=100)
+
+
+class AgentRunRequest(BaseModel):
+    task: str = Field(min_length=1, max_length=6000)
+    allow_writes: bool = False
+    conversation_id: str | None = Field(default=None, max_length=32)
+
+
+class ApprovalDecision(BaseModel):
+    decision: str = Field(pattern="^(approve|reject)$")
+
+
+@dataclass
+class PendingApproval:
+    approval_id: str
+    path: str
+    diff: str
+    event: threading.Event = field(default_factory=threading.Event)
+    decision: bool | None = None
+    created_at: float = field(default_factory=time.time)
+
+
+@dataclass
+class AgentRun:
+    run_id: str
+    task: str
+    allow_writes: bool
+    conversation_id: str | None = None
+    principal: str = ""
+    status: str = "queued"
+    answer: str = ""
+    plan: dict[str, Any] | None = None
+    plan_review: dict[str, Any] | None = None
+    error: dict[str, Any] | None = None
+    model_calls: int = 0
+    tool_calls: int = 0
+    usage: list[dict[str, Any]] = field(default_factory=list)
+    pending: dict[str, PendingApproval] = field(default_factory=dict)
+    lock: threading.RLock = field(default_factory=threading.RLock)
+
+
+_runs: dict[str, AgentRun] = {}
+_runs_lock = threading.RLock()
+_run_pool = ThreadPoolExecutor(max_workers=MAX_CONCURRENT, thread_name_prefix="codegraph-agent")
+
+
+def _auth(value: str | None) -> str:
+    expected = os.getenv("CODEGRAPH_SERVICE_API_KEY", "")
+    if len(expected) < 24:
+        raise HTTPException(status_code=503, detail="service authentication is not configured")
+    token = value.removeprefix("Bearer ").strip() if value else ""
+    if not token or not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=401, detail="unauthorized")
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()[:32]
+
+
+def _principal(authorization: str | None, user_id: str | None) -> str:
+    token_principal = _auth(authorization)
+    if user_id:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:@-]{0,99}", user_id):
+            raise HTTPException(status_code=400, detail="invalid X-User-ID")
+        return f"user:{user_id}"
+    return f"token:{token_principal}"
+
+
+def _conversation_context(conversation_id: str | None, principal: str) -> list[dict[str, str]]:
+    if not conversation_id:
+        return []
+    if not re.fullmatch(r"[a-f0-9]{32}", conversation_id):
+        raise HTTPException(status_code=422, detail="invalid conversation_id")
+    try:
+        return _conversation_store().context(conversation_id, principal)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="conversation not found") from None
+
+
+@app.get("/health")
+def health() -> dict[str, object]:
+    required = ["CODEGRAPH_WORKSPACE", "CODEGRAPH_INDEX", "CODEGRAPH_BASE_URL",
+                "CODEGRAPH_API_KEY", "CODEGRAPH_MODEL"]
+    return {"status": "ok", "agent_configured": all(os.getenv(key) for key in required),
+            "write_tools_enabled": False, "test_tools_enabled": False,
+            "planning_enabled": os.getenv("CODEGRAPH_PLANNING_ENABLED", "true").lower() == "true",
+            "graph_ui_enabled": True, "long_term_memory_enabled": True,
+            "web_write_enabled": (os.getenv("CODEGRAPH_SERVICE_ALLOW_WRITES", "false").lower() == "true"
+                                  and len(os.getenv("CODEGRAPH_SERVICE_APPROVAL_KEY", "")) >= 32),
+            "human_approval_configured": bool(os.getenv("CODEGRAPH_SERVICE_APPROVAL_KEY")),
+            "max_concurrent_runs": MAX_CONCURRENT}
+
+
+@app.post("/v1/agent/run")
+def run_agent(payload: AgentRequest,
+              authorization: str | None = Header(default=None),
+              x_user_id: str | None = Header(default=None, alias="X-User-ID")) -> dict[str, object]:
+    principal = _principal(authorization, x_user_id)
+    conversation_context = _conversation_context(payload.conversation_id, principal)
+    workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
+    index_path = Path(os.getenv("CODEGRAPH_INDEX", "")).resolve()
+    if not workspace_root.is_dir() or not index_path.is_file():
+        raise HTTPException(status_code=503, detail="workspace or index is unavailable")
+    base_url = os.getenv("CODEGRAPH_BASE_URL", "")
+    if urlparse(base_url).hostname not in {"localhost", "127.0.0.1", "::1"} and \
+            os.getenv("CODEGRAPH_ALLOW_REMOTE_CODE_UPLOAD", "false").lower() != "true":
+        raise HTTPException(status_code=503, detail="remote code upload is disabled")
+    try:
+        model_client = ChatCompletions(base_url, os.getenv("CODEGRAPH_API_KEY", ""),
+                                       os.getenv("CODEGRAPH_MODEL", ""))
+    except ValueError:
+        raise HTTPException(status_code=503, detail="model provider configuration is invalid") from None
+    if not _slots.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="agent capacity is full")
+    try:
+        index = cg.load_index(index_path)
+        if not cg.index_is_fresh(index):
+            index = cg.build_index(workspace_root)
+        run_id = uuid.uuid4().hex[:16]
+        output = RUNS_DIR / run_id
+        output.mkdir(parents=True, exist_ok=True)
+        workspace = WorkspaceTools(workspace_root, index, allow_writes=False,
+                                   allow_test_execution=False,
+                                   trace_path=output / "workspace_trace.jsonl")
+        memories = _memory_store()
+        result = run_agent_langgraph(model_client, payload.task, index, workspace,
+                                     report_dir=output,
+                                     max_model_calls=min(int(os.getenv("CODEGRAPH_MAX_MODEL_CALLS", "12")), 30),
+                                     max_tool_calls=min(int(os.getenv("CODEGRAPH_MAX_TOOL_CALLS", "24")), 40),
+                                     memory_store=memories,
+                                     memory_scope=_request_memory_scope(workspace_root),
+                                     conversation_context=conversation_context,
+                                     planning_enabled=os.getenv(
+                                         "CODEGRAPH_PLANNING_ENABLED", "true").lower() == "true")
+        if result["status"] != "completed":
+            failure = result.get("failure") or {}
+            raise HTTPException(status_code=502, detail={
+                "message": "Agent run did not complete",
+                "status": result.get("status", "unknown"),
+                "model_calls": result.get("model_calls", 0),
+                "tool_calls": result.get("tool_calls", 0),
+                "error_type": failure.get("type"),
+                "error": failure.get("message"),
+                "hint": ("增加 CODEGRAPH_MAX_MODEL_CALLS（上限 30）或缩小任务范围。"
+                         if result.get("status") == "model_call_limit" else None),
+                "run_id": run_id,
+            })
+        if payload.conversation_id:
+            _conversation_store().append_turn(payload.conversation_id, principal,
+                                              payload.task, result["answer"], run_id)
+        return {"run_id": run_id, "answer": result["answer"],
+                "plan": result.get("plan", ""),
+                "plan_review": result.get("plan_review"),
+                "status": result["status"], "model_calls": result["model_calls"],
+                "tool_calls": result["tool_calls"], "tool_events": result["tool_events"],
+                "usage": result["usage"], "memory_ids": result.get("memory_ids", [])}
+    finally:
+        _slots.release()
+
+
+def _run_public(run: AgentRun) -> dict[str, object]:
+    with run.lock:
+        pending = [{"approval_id": item.approval_id, "path": item.path,
+                    "diff": item.diff, "created_at": item.created_at}
+                   for item in run.pending.values() if not item.event.is_set()]
+        return {"run_id": run.run_id, "status": run.status,
+                "task": run.task, "allow_writes": run.allow_writes,
+                "conversation_id": run.conversation_id,
+                "answer": run.answer, "plan": run.plan,
+                "plan_review": run.plan_review, "error": run.error,
+                "model_calls": run.model_calls, "tool_calls": run.tool_calls,
+                "usage": run.usage, "pending_approvals": pending}
+
+
+def _execute_hitl_run(run: AgentRun) -> None:
+    with run.lock:
+        run.status = "running"
+    workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
+    index_path = Path(os.getenv("CODEGRAPH_INDEX", "")).resolve()
+    try:
+        if not workspace_root.is_dir() or not index_path.is_file():
+            raise RuntimeError("workspace or index is unavailable")
+        base_url = os.getenv("CODEGRAPH_BASE_URL", "")
+        if urlparse(base_url).hostname not in {"localhost", "127.0.0.1", "::1"} and \
+                os.getenv("CODEGRAPH_ALLOW_REMOTE_CODE_UPLOAD", "false").lower() != "true":
+            raise RuntimeError("remote code upload is disabled")
+        model_client = ChatCompletions(base_url, os.getenv("CODEGRAPH_API_KEY", ""),
+                                       os.getenv("CODEGRAPH_MODEL", ""))
+        index = cg.load_index(index_path)
+        if not cg.index_is_fresh(index):
+            index = cg.build_index(workspace_root)
+        output = RUNS_DIR / run.run_id
+        output.mkdir(parents=True, exist_ok=True)
+
+        def request_approval(path: str, diff: str) -> bool:
+            approval_id = uuid.uuid4().hex
+            item = PendingApproval(approval_id=approval_id, path=path, diff=diff)
+            with run.lock:
+                run.pending[approval_id] = item
+                run.status = "awaiting_approval"
+            accepted = item.event.wait(timeout=300)
+            with run.lock:
+                run.pending.pop(approval_id, None)
+                if run.status == "awaiting_approval":
+                    run.status = "running"
+            return bool(accepted and item.decision)
+
+        workspace = WorkspaceTools(
+            workspace_root, index, allow_writes=run.allow_writes,
+            allow_test_execution=False,
+            approval_callback=request_approval if run.allow_writes else None,
+            trace_path=output / "workspace_trace.jsonl")
+        memory = _memory_store()
+        result = run_agent_langgraph(
+            model_client, run.task, index, workspace, allow_writes=run.allow_writes,
+            allow_tests=False, report_dir=output,
+            max_model_calls=min(int(os.getenv("CODEGRAPH_MAX_MODEL_CALLS", "12")), 30),
+            max_tool_calls=min(int(os.getenv("CODEGRAPH_MAX_TOOL_CALLS", "24")), 100),
+            memory_store=memory, memory_scope=_request_memory_scope(workspace_root),
+            conversation_context=(_conversation_store().context(run.conversation_id, run.principal)
+                                  if run.conversation_id else []),
+            planning_enabled=os.getenv("CODEGRAPH_PLANNING_ENABLED", "true").lower() == "true")
+        with run.lock:
+            run.status = result.get("status", "error")
+            run.answer = result.get("answer", "")
+            run.plan = result.get("plan")
+            run.plan_review = result.get("plan_review")
+            run.error = result.get("failure")
+            run.model_calls = result.get("model_calls", 0)
+            run.tool_calls = result.get("tool_calls", 0)
+            run.usage = result.get("usage", [])
+        if result.get("status") == "completed" and run.conversation_id:
+            _conversation_store().append_turn(run.conversation_id, run.principal,
+                                              run.task, result.get("answer", ""), run.run_id)
+    except Exception as exc:  # noqa: BLE001 - retain a bounded run-level error
+        with run.lock:
+            run.status = "error"
+            run.error = {"type": type(exc).__name__, "message": str(exc)[:500]}
+
+
+@app.post("/v1/agent/conversations")
+def create_conversation(authorization: str | None = Header(default=None),
+                        x_user_id: str | None = Header(default=None,
+                                                       alias="X-User-ID")) -> dict[str, object]:
+    principal = _principal(authorization, x_user_id)
+    return _conversation_store().create(principal)
+
+
+@app.get("/v1/agent/conversations/{conversation_id}")
+def get_conversation(conversation_id: str,
+                     authorization: str | None = Header(default=None),
+                     x_user_id: str | None = Header(default=None,
+                                                    alias="X-User-ID")) -> dict[str, object]:
+    principal = _principal(authorization, x_user_id)
+    try:
+        return _conversation_store().get(conversation_id, principal)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="conversation not found") from None
+
+
+@app.post("/v1/agent/runs", status_code=202)
+def start_agent_run(payload: AgentRunRequest,
+                    authorization: str | None = Header(default=None),
+                    x_user_id: str | None = Header(default=None,
+                                                   alias="X-User-ID")) -> dict[str, object]:
+    principal = _principal(authorization, x_user_id)
+    if payload.conversation_id:
+        _conversation_context(payload.conversation_id, principal)
+    server_write_enabled = os.getenv("CODEGRAPH_SERVICE_ALLOW_WRITES", "false").lower() == "true"
+    if payload.allow_writes and not server_write_enabled:
+        raise HTTPException(status_code=403,
+                            detail="web write access is disabled by the local service administrator")
+    approval_secret = os.getenv("CODEGRAPH_SERVICE_APPROVAL_KEY", "")
+    if payload.allow_writes and len(approval_secret) < 32:
+        raise HTTPException(status_code=503,
+                            detail="a separate human approval key of at least 32 characters is required")
+    service_secret = os.getenv("CODEGRAPH_SERVICE_API_KEY", "")
+    if payload.allow_writes and hmac.compare_digest(approval_secret, service_secret):
+        raise HTTPException(status_code=503,
+                            detail="human approval key must differ from the service API key")
+    with _runs_lock:
+        if len(_runs) >= 500:
+            raise HTTPException(status_code=429, detail="too many retained agent runs")
+        run = AgentRun(uuid.uuid4().hex[:16], payload.task, payload.allow_writes,
+                       payload.conversation_id, principal)
+        _runs[run.run_id] = run
+    _run_pool.submit(_execute_hitl_run, run)
+    return {"run_id": run.run_id, "status": run.status,
+            "allow_writes": run.allow_writes}
+
+
+@app.get("/v1/agent/runs/{run_id}")
+def get_agent_run(run_id: str,
+                  authorization: str | None = Header(default=None),
+                  x_user_id: str | None = Header(default=None,
+                                                 alias="X-User-ID")) -> dict[str, object]:
+    principal = _principal(authorization, x_user_id)
+    with _runs_lock:
+        run = _runs.get(run_id)
+    if run is None or run.principal != principal:
+        raise HTTPException(status_code=404, detail="run not found")
+    return _run_public(run)
+
+
+@app.post("/v1/agent/runs/{run_id}/approvals/{approval_id}")
+def decide_agent_approval(run_id: str, approval_id: str, payload: ApprovalDecision,
+                          authorization: str | None = Header(default=None),
+                          approval_key: str | None = Header(default=None,
+                                                            alias="X-Human-Approval-Key"),
+                          x_user_id: str | None = Header(default=None,
+                                                         alias="X-User-ID")) -> dict[str, object]:
+    principal = _principal(authorization, x_user_id)
+    expected = os.getenv("CODEGRAPH_SERVICE_APPROVAL_KEY", "")
+    service_secret = os.getenv("CODEGRAPH_SERVICE_API_KEY", "")
+    if (len(expected) < 32 or hmac.compare_digest(expected, service_secret)
+            or not approval_key
+            or not hmac.compare_digest(approval_key, expected)):
+        raise HTTPException(status_code=401, detail="human approval authentication failed")
+    with _runs_lock:
+        run = _runs.get(run_id)
+    if run is None or run.principal != principal:
+        raise HTTPException(status_code=404, detail="run not found")
+    with run.lock:
+        item = run.pending.get(approval_id)
+        if item is None or item.event.is_set():
+            raise HTTPException(status_code=404, detail="pending approval not found")
+        item.decision = payload.decision == "approve"
+        item.event.set()
+    return {"run_id": run_id, "approval_id": approval_id,
+            "decision": payload.decision, "recorded": True}
+
+
+@app.post("/v1/graph")
+def code_logic_graph(payload: LogicGraphRequest,
+                     authorization: str | None = Header(default=None)) -> dict[str, object]:
+    _auth(authorization)
+    workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
+    index_path = Path(os.getenv("CODEGRAPH_INDEX", "")).resolve()
+    if not workspace_root.is_dir() or not index_path.is_file():
+        raise HTTPException(status_code=503, detail="workspace or index is unavailable")
+    index = cg.load_index(index_path)
+    if not cg.index_is_fresh(index):
+        index = cg.build_index(workspace_root)
+    result = agent_tools.build_logic_graph(
+        index, payload.symbol_id, direction=payload.direction,
+        depth=payload.depth, node_limit=payload.node_limit)
+    if not result.get("ok"):
+        if result.get("error") == "unknown_symbol":
+            raise HTTPException(status_code=404, detail="symbol not found in current index")
+        raise HTTPException(status_code=422, detail="logic graph request is invalid")
+    return result
+
+
+@app.get("/v1/memory")
+def list_memory(query: str = "", limit: int = 20,
+                authorization: str | None = Header(default=None)) -> dict[str, object]:
+    _auth(authorization)
+    workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
+    if not workspace_root.is_dir():
+        raise HTTPException(status_code=503, detail="workspace is unavailable")
+    store = _memory_store()
+    scope = _request_memory_scope(workspace_root)
+    try:
+        memories = (store.recall(scope=scope, query=query, limit=min(limit, 20))
+                    if query else store.list(scope=scope, limit=min(max(limit, 1), 100)))
+    except ValueError:
+        raise HTTPException(status_code=422, detail="memory query or limit is invalid") from None
+    return {"memories": memories, "scope": scope, "persistent": True}
+
+
+@app.post("/v1/memory")
+def create_memory(payload: MemoryCreateRequest,
+                  authorization: str | None = Header(default=None),
+                  confirmation: str | None = Header(default=None,
+                                                     alias="X-Memory-Confirmation")) -> dict[str, object]:
+    _auth(authorization)
+    if confirmation != "SAVE":
+        raise HTTPException(status_code=403, detail="explicit SAVE confirmation is required")
+    workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
+    if not workspace_root.is_dir():
+        raise HTTPException(status_code=503, detail="workspace is unavailable")
+    try:
+        item = _memory_store().add(
+            scope=_request_memory_scope(workspace_root), kind=payload.kind,
+            subject=payload.subject, content=payload.content, source=payload.source,
+            reason=payload.reason, ttl_days=payload.ttl_days,
+            supersedes_id=payload.supersedes_id, confirm=True)
+    except (ValueError, PermissionError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return {"memory": item, "saved": True}
+
+
+@app.delete("/v1/memory/{memory_id}")
+def withdraw_memory(memory_id: str,
+                    authorization: str | None = Header(default=None),
+                    confirmation: str | None = Header(default=None,
+                                                     alias="X-Memory-Confirmation")) -> dict[str, object]:
+    _auth(authorization)
+    if confirmation != "REMOVE":
+        raise HTTPException(status_code=403, detail="explicit REMOVE confirmation is required")
+    try:
+        item = _memory_store().withdraw(memory_id, reason="user requested removal", confirm=True)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="active memory not found") from None
+    return {"memory": item, "removed": True}
+
+
+@app.get("/v1/memory/{memory_id}/events")
+def memory_events(memory_id: str, limit: int = 100,
+                  authorization: str | None = Header(default=None)) -> dict[str, object]:
+    _auth(authorization)
+    if not 1 <= limit <= 500:
+        raise HTTPException(status_code=422, detail="invalid memory event limit")
+    workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
+    if not workspace_root.is_dir():
+        raise HTTPException(status_code=503, detail="workspace is unavailable")
+    store = _memory_store()
+    row = store.get(memory_id)
+    if row is None or row["scope"] != _request_memory_scope(workspace_root):
+        raise HTTPException(status_code=404, detail="memory not found")
+    return {"events": store.events(memory_id, limit=limit)}
+
+
+FRONTEND_DIR = Path(__file__).resolve().parent / "frontend"
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

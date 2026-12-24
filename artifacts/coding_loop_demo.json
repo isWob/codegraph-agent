@@ -1,0 +1,37 @@
+{
+  "kind": "scripted_harness_demo_not_autonomous_llm_agent",
+  "steps": [
+    {
+      "step": "baseline_tests",
+      "ok": false,
+      "exit_code": 1
+    },
+    {
+      "step": "search",
+      "symbol": "string_utils::normalize_tag",
+      "path": "string_utils.py",
+      "lines": [
+        1,
+        2
+      ]
+    },
+    {
+      "step": "preview_patch",
+      "ok": true,
+      "diff": "--- a/string_utils.py\n+++ b/string_utils.py\n@@ -1,2 +1,2 @@\n def normalize_tag(text):\n-    return text.strip()\n+    return text.strip().lower()"
+    },
+    {
+      "step": "apply_compare_and_swap_patch",
+      "ok": true,
+      "new_sha256": "c573ceb75bc81e0fe726021e196705964d26f006aa107a4c4b4112b87fa99b49"
+    },
+    {
+      "step": "final_tests",
+      "ok": true,
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "test_strips_and_lowercases (test_string_utils.TestNormalizeTag.test_strips_and_lowercases) ... ok\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nOK\n"
+    }
+  ],
+  "passed": true
+}

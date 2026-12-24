@@ -1,0 +1,84 @@
+{
+  "generated_at_utc": "2026-12-23T06:57:07+00:00",
+  "upstream": {
+    "name": "DeepWiki-Open",
+    "url": "https://github.com/AsyncFuncAI/deepwiki-open",
+    "commit": "327da9735eac38b2a035c5e319872a14ce96e1a7",
+    "license": "MIT"
+  },
+  "index": {
+    "format_version": 3,
+    "fingerprint_sha256": "0f408120bb63d2493313034fd99a0293477473aeeb3fa3c584132c2721bc6853",
+    "python_files": 73,
+    "indexed_modules": 73,
+    "symbols": 780,
+    "parse_errors": 0,
+    "resolved_call_edges": 389,
+    "resolution_counts": {
+      "imported_module_attribute": 9,
+      "imported_symbol": 134,
+      "local_instance_method": 22,
+      "same_class": 42,
+      "same_module_name": 182
+    }
+  },
+  "benchmarks": {
+    "repository_eval_v1.jsonl": {
+      "sha256": "834b8d6e88b0e21ddf7c75ab1633c542c8e8a583ab625a50105ed0ea91f63e17",
+      "question_count": 15,
+      "labeling": "manually authored with source knowledge; not blinded; exact symbol targets",
+      "k": 5,
+      "results": {
+        "lexical": {
+          "hits": 6,
+          "denominator": 15,
+          "hit_at_k": 0.4,
+          "mrr_at_k": 0.1888888888888889
+        },
+        "hybrid": {
+          "hits": 14,
+          "denominator": 15,
+          "hit_at_k": 0.9333333333333333,
+          "mrr_at_k": 0.6744444444444445
+        },
+        "graph": {
+          "hits": 15,
+          "denominator": 15,
+          "hit_at_k": 1.0,
+          "mrr_at_k": 0.7355555555555555
+        }
+      }
+    },
+    "codemap_tasks.jsonl": {
+      "sha256": "85ebfc826648145f0a3b7b764a2515859c4d193e127633a16c3cd3b7010d5199",
+      "question_count": 16,
+      "labeling": "manually authored with source knowledge; not blinded; exact symbol targets",
+      "k": 5,
+      "results": {
+        "lexical": {
+          "hits": 10,
+          "denominator": 16,
+          "hit_at_k": 0.625,
+          "mrr_at_k": 0.228125
+        },
+        "hybrid": {
+          "hits": 16,
+          "denominator": 16,
+          "hit_at_k": 1.0,
+          "mrr_at_k": 0.7395833333333334
+        },
+        "graph": {
+          "hits": 16,
+          "denominator": 16,
+          "hit_at_k": 1.0,
+          "mrr_at_k": 0.703125
+        }
+      }
+    }
+  },
+  "limitations": [
+    "Small hand-authored single-repository benchmarks; not blinded.",
+    "Explicit synonym map and known target set may bias retrieval results.",
+    "No latency, provider API cost, or generalization claim is measured."
+  ]
+}

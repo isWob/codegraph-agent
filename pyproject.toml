@@ -1,0 +1,16 @@
+[project]
+name = "codegraph-agent"
+version = "0.2.0"
+description = "LangGraph 编排的代码仓库 Agent 工具系统"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=0.2.0,<1.1.0",
+    "langgraph-checkpoint-sqlite>=2.0.0,<4.0.0",
+]
+
+[project.optional-dependencies]
+service = ["fastapi>=0.115,<1.0", "uvicorn[standard]>=0.30,<1.0"]
+dev = ["pytest>=8,<9", "ruff>=0.9,<1.0", "httpx>=0.27,<1.0"]
+
+[tool.uv]
+package = false

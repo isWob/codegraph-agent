@@ -1,0 +1,799 @@
+{
+  "task_count": 16,
+  "k": 5,
+  "modes": {
+    "lexical": {
+      "hit_at_k": 0.625,
+      "mrr_at_k": 0.228125,
+      "hits": 10,
+      "denominator": 16,
+      "rows": [
+        {
+          "id": "citation-grounding",
+          "query": "Who corrects model generated citation line numbers using original source snippets?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.models::Model",
+            "api.schemas.codemap::CodeMapCitation.snippet",
+            "api.schemas.base::RepoRequestBase.model",
+            "api.schemas.codemap::CodeMapStep.citation",
+            "api.schemas.wiki::WikiCacheData.model"
+          ]
+        },
+        {
+          "id": "snippet-lines",
+          "query": "find function that calculates snippet start and end line numbers from text",
+          "targets": [
+            "api.services.codemap::_locate_snippet"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapCitation.snippet",
+            "api.services.codemap::_locate_snippet",
+            "api.rag.pipeline::LineTrackingTextSplitter",
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line"
+          ]
+        },
+        {
+          "id": "repair-trailing-comma",
+          "query": "find function that removes trailing commas in LLM JSON",
+          "targets": [
+            "api.services.codemap::_repair_json"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.tasks::TaskRegistry._schedule_remove.remove",
+            "api.services.wiki.tasks::TaskRegistry.remove",
+            "api.services.codemap::_repair_json",
+            "api.services.codemap::_extract_json",
+            "api.services.codemap::_generate_json"
+          ]
+        },
+        {
+          "id": "balanced-json",
+          "query": "which function scans balanced braces while ignoring quotes",
+          "targets": [
+            "api.services.codemap::_extract_json"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_quote_git_ref",
+            "api.services.codemap::_extract_json",
+            "api.clients.litellm::LiteLLMClient",
+            "api.services.codemap::_repair_json",
+            "api.services.deep_research::latest_research_topic"
+          ]
+        },
+        {
+          "id": "retry-json",
+          "query": "which function retries when a model response is invalid JSON",
+          "targets": [
+            "api.services.codemap::_generate_json"
+          ],
+          "rank": 6,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.models::Model",
+            "api.schemas.base::RepoRequestBase.model",
+            "api.schemas.wiki::WikiCacheData.model",
+            "api.schemas.wiki::WikiCacheRequest.model",
+            "api.schemas.chat::ChatMessage.mode"
+          ]
+        },
+        {
+          "id": "collect-stream",
+          "query": "function that joins streaming completion chunks into one string",
+          "targets": [
+            "api.services.codemap::_collect_stream"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.tasks::_generate_pages.one",
+            "api.routers.chat::chat_completions_stream",
+            "api.services.codemap::_collect_stream",
+            "tests.api.test_api::test_streaming_endpoint",
+            "api.clients.dashscope::DashscopeClient.parse_chat_completion"
+          ]
+        },
+        {
+          "id": "generate-map",
+          "query": "Where is model output converted into an initial codemap skeleton?",
+          "targets": [
+            "api.services.codemap::generate_codemap"
+          ],
+          "rank": 9,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.codemap::CodeMap",
+            "api.schemas.models::Model",
+            "api.schemas.base::RepoRequestBase.model",
+            "api.schemas.wiki::WikiCacheData.model",
+            "api.schemas.wiki::WikiCacheRequest.model"
+          ]
+        },
+        {
+          "id": "progress-jsonl",
+          "query": "Which helper creates newline-delimited JSON progress events?",
+          "targets": [
+            "api.services.codemap::_event"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.chat._stream::ChatStreamer.create",
+            "api.routers.repo::prepare_repo_index.event_stream",
+            "api.services.codemap::_event",
+            "api.services.wiki.io::_generate_json_export",
+            "api.services.codemap::_generate_json"
+          ]
+        },
+        {
+          "id": "phase-event",
+          "query": "Which function creates phase status events?",
+          "targets": [
+            "api.services.codemap::_phase"
+          ],
+          "rank": 5,
+          "hit_at_k": true,
+          "top": [
+            "api.chat._stream::ChatStreamer.create",
+            "api.schemas.repo::WikiTaskSubmitResult.status",
+            "api.schemas.wiki::WikiTaskSummary.status",
+            "api.services.wiki.tasks::WikiTask.status",
+            "api.services.codemap::_phase"
+          ]
+        },
+        {
+          "id": "encoding-fallback",
+          "query": "function reads source files utf8 with gbk fallback",
+          "targets": [
+            "api.services.codemap::_read_source"
+          ],
+          "rank": 5,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "api.services.codemap::read_repo_file",
+            "api.services.wiki.structure::read_repo_file_tree",
+            "api.rag.pipeline::read_all_documents",
+            "api.services.codemap::_read_source"
+          ]
+        },
+        {
+          "id": "repo-traversal",
+          "query": "function guards repo file reads against path traversal",
+          "targets": [
+            "api.services.codemap::read_repo_file"
+          ],
+          "rank": 8,
+          "hit_at_k": false,
+          "top": [
+            "api.repository::Repo",
+            "api.schemas.repo::WikiTaskRequest.repo",
+            "api.schemas.repo::RepoInfo.repo",
+            "api.schemas.wiki::WikiCacheData.repo",
+            "api.schemas.wiki::WikiCacheRequest.repo"
+          ]
+        },
+        {
+          "id": "citation-link",
+          "query": "function renders code citation links and line anchors",
+          "targets": [
+            "api.services.wiki.content::_citation_link"
+          ],
+          "rank": 4,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapStep.citation",
+            "api.schemas.auth::AuthorizationConfig.code",
+            "api.schemas.codemap::CodeMapStep.code",
+            "api.services.wiki.content::_citation_link",
+            "api.services.wiki.content::_line_anchor"
+          ]
+        },
+        {
+          "id": "format-retrieval",
+          "query": "which helper formats retrieved chunks with file paths and source line ranges",
+          "targets": [
+            "api.services.codemap::_format_context"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.wiki::WikiExportRequest.format",
+            "api.services.codemap::_format_context",
+            "api.config::_should_process_file",
+            "tests.backend.services.test_wiki_content::test_generate_file_url_local_returns_bare_path",
+            "api.services.codemap::read_repo_file"
+          ]
+        },
+        {
+          "id": "stream-collect",
+          "query": "How are asynchronous model stream calls collected?",
+          "targets": [
+            "api.services.codemap::_collect_stream"
+          ],
+          "rank": null,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.models::Model",
+            "api.clients.ollama::call",
+            "api.clients.dashscope::DashscopeClient.call",
+            "api.clients.dashscope::DashScopeBatchEmbedder.call",
+            "api.clients.google_embedder::GoogleEmbedderClient.call"
+          ]
+        },
+        {
+          "id": "citation-cache",
+          "query": "Where are invalid citations skipped and file content cached before line grounding?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "rank": 8,
+          "hit_at_k": false,
+          "top": [
+            "api.schemas.chat::ChatMessage.content",
+            "api.schemas.codemap::CodeMapStep.citation",
+            "api.schemas.wiki::WikiPage.content",
+            "api.services.deep_research::ChatMessageLike.content",
+            "tests.backend.services.test_deep_research::Message.content"
+          ]
+        },
+        {
+          "id": "line-anchor",
+          "query": "which helper makes github gitlab or bitbucket line anchors",
+          "targets": [
+            "api.services.wiki.content::_line_anchor"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_wiki_content::GITHUB",
+            "api.services.wiki.content::_line_anchor",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_gitlab_urls",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_bitbucket_urls",
+            "tests.backend.services.test_wiki_content::test_single_line_citation"
+          ]
+        }
+      ]
+    },
+    "hybrid": {
+      "hit_at_k": 1.0,
+      "mrr_at_k": 0.7395833333333334,
+      "hits": 16,
+      "denominator": 16,
+      "rows": [
+        {
+          "id": "citation-grounding",
+          "query": "Who corrects model generated citation line numbers using original source snippets?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "rank": 4,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.codemap::_locate_snippet",
+            "api.services.codemap::_ground_citations",
+            "api.schemas.models::Model"
+          ]
+        },
+        {
+          "id": "snippet-lines",
+          "query": "find function that calculates snippet start and end line numbers from text",
+          "targets": [
+            "api.services.codemap::_locate_snippet"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_locate_snippet",
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.wiki.content::_line_anchor",
+            "api.schemas.codemap::CodeMapCitation.snippet"
+          ]
+        },
+        {
+          "id": "repair-trailing-comma",
+          "query": "find function that removes trailing commas in LLM JSON",
+          "targets": [
+            "api.services.codemap::_repair_json"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_repair_json",
+            "api.services.wiki.tasks::TaskRegistry._schedule_remove.remove",
+            "api.services.codemap::_extract_json",
+            "api.services.wiki.tasks::TaskRegistry.remove",
+            "api.services.wiki.tasks::TaskRegistry._schedule_remove"
+          ]
+        },
+        {
+          "id": "balanced-json",
+          "query": "which function scans balanced braces while ignoring quotes",
+          "targets": [
+            "api.services.codemap::_extract_json"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_quote_git_ref",
+            "api.services.codemap::_extract_json",
+            "api.services.wiki.content::generate_file_url",
+            "api.services.deep_research::latest_research_topic",
+            "tests.unit.test_google_embedder::main"
+          ]
+        },
+        {
+          "id": "retry-json",
+          "query": "which function retries when a model response is invalid JSON",
+          "targets": [
+            "api.services.codemap::_generate_json"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.models::Model",
+            "api.services.codemap::_extract_json",
+            "api.services.codemap::_generate_json",
+            "api.services.wiki.io::_generate_json_export",
+            "api.services.wiki.tasks::_generate_page_with_retry"
+          ]
+        },
+        {
+          "id": "collect-stream",
+          "query": "function that joins streaming completion chunks into one string",
+          "targets": [
+            "api.services.codemap::_collect_stream"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.routers.chat::chat_completions_stream",
+            "api.services.codemap::_collect_stream",
+            "api.clients.dashscope::DashscopeClient.parse_chat_completion",
+            "api.services.wiki.tasks::_generate_pages.one",
+            "api.clients.openrouter::OpenRouterClient._process_completion_response"
+          ]
+        },
+        {
+          "id": "generate-map",
+          "query": "Where is model output converted into an initial codemap skeleton?",
+          "targets": [
+            "api.services.codemap::generate_codemap"
+          ],
+          "rank": 4,
+          "hit_at_k": true,
+          "top": [
+            "api.prompts::CODEMAP_SKELETON_PROMPT",
+            "api.schemas.codemap::CodeMap",
+            "api.schemas.models::Model",
+            "api.services.codemap::generate_codemap",
+            "api.routers.codemap::codemap_stream"
+          ]
+        },
+        {
+          "id": "progress-jsonl",
+          "query": "Which helper creates newline-delimited JSON progress events?",
+          "targets": [
+            "api.services.codemap::_event"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_event",
+            "api.routers.repo::prepare_repo_index.event_stream",
+            "api.services.codemap::_extract_json",
+            "api.routers.wiki::stream_wiki_task.event_stream",
+            "api.services.wiki.io::_generate_json_export"
+          ]
+        },
+        {
+          "id": "phase-event",
+          "query": "Which function creates phase status events?",
+          "targets": [
+            "api.services.codemap::_phase"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_phase",
+            "api.services.codemap::_event",
+            "api.schemas.wiki::WikiTaskSummary.status",
+            "api.schemas.repo::WikiTaskSubmitResult.status",
+            "api.services.wiki.tasks::WikiTask.status"
+          ]
+        },
+        {
+          "id": "encoding-fallback",
+          "query": "function reads source files utf8 with gbk fallback",
+          "targets": [
+            "api.services.codemap::_read_source"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_read_source",
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "tests.backend.services.test_codemap::GBK_SOURCE",
+            "tests.backend.services.test_codemap::_write_gbk_file",
+            "api.services.codemap::read_repo_file"
+          ]
+        },
+        {
+          "id": "repo-traversal",
+          "query": "function guards repo file reads against path traversal",
+          "targets": [
+            "api.services.codemap::read_repo_file"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::read_repo_file",
+            "api.services.wiki.structure::read_repo_file_tree",
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "tests.backend.services.test_wiki_structure::test_read_repo_file_tree",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_local_paths"
+          ]
+        },
+        {
+          "id": "citation-link",
+          "query": "function renders code citation links and line anchors",
+          "targets": [
+            "api.services.wiki.content::_citation_link"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_line_anchor",
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_single_line_citation",
+            "tests.backend.services.test_wiki_content::test_whole_file_citation_no_lines",
+            "api.schemas.auth::AuthorizationConfig.code"
+          ]
+        },
+        {
+          "id": "format-retrieval",
+          "query": "which helper formats retrieved chunks with file paths and source line ranges",
+          "targets": [
+            "api.services.codemap::_format_context"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_format_context",
+            "api.schemas.codemap::CodeMapCitation.file_path",
+            "api.schemas.wiki::WikiExportRequest.format",
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line"
+          ]
+        },
+        {
+          "id": "stream-collect",
+          "query": "How are asynchronous model stream calls collected?",
+          "targets": [
+            "api.services.codemap::_collect_stream"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_collect_stream",
+            "api.schemas.models::Model",
+            "api.clients.ollama::call",
+            "api.clients.dashscope::DashScopeBatchEmbedder.__call__",
+            "api.clients.dashscope::DashScopeEmbedder.call"
+          ]
+        },
+        {
+          "id": "citation-cache",
+          "query": "Where are invalid citations skipped and file content cached before line grounding?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_codemap::test_ground_citations_in_gbk_file",
+            "api.services.codemap::_ground_citations",
+            "tests.backend.services.test_wiki_content::test_whole_file_citation_no_lines",
+            "tests.backend.services.test_wiki_content::test_single_line_citation",
+            "tests.backend.services.test_wiki_content::test_resolves_citation_for_file_in_filepaths"
+          ]
+        },
+        {
+          "id": "line-anchor",
+          "query": "which helper makes github gitlab or bitbucket line anchors",
+          "targets": [
+            "api.services.wiki.content::_line_anchor"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_line_anchor",
+            "tests.backend.services.test_wiki_content::GITHUB",
+            "tests.test_config::make_repo",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_bitbucket_urls",
+            "api.schemas.codemap::CodeMapCitation.start_line"
+          ]
+        }
+      ]
+    },
+    "graph": {
+      "hit_at_k": 1.0,
+      "mrr_at_k": 0.703125,
+      "hits": 16,
+      "denominator": 16,
+      "rows": [
+        {
+          "id": "citation-grounding",
+          "query": "Who corrects model generated citation line numbers using original source snippets?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "rank": 4,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.services.codemap::_locate_snippet",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.codemap::_ground_citations",
+            "api.schemas.models::Model"
+          ]
+        },
+        {
+          "id": "snippet-lines",
+          "query": "find function that calculates snippet start and end line numbers from text",
+          "targets": [
+            "api.services.codemap::_locate_snippet"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_locate_snippet",
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line",
+            "api.services.wiki.content::_line_anchor",
+            "api.schemas.codemap::CodeMapCitation.snippet"
+          ]
+        },
+        {
+          "id": "repair-trailing-comma",
+          "query": "find function that removes trailing commas in LLM JSON",
+          "targets": [
+            "api.services.codemap::_repair_json"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_repair_json",
+            "api.services.codemap::_extract_json",
+            "api.services.wiki.tasks::TaskRegistry._schedule_remove.remove",
+            "api.services.wiki.tasks::TaskRegistry.remove",
+            "api.services.wiki.tasks::TaskRegistry._schedule_remove"
+          ]
+        },
+        {
+          "id": "balanced-json",
+          "query": "which function scans balanced braces while ignoring quotes",
+          "targets": [
+            "api.services.codemap::_extract_json"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_quote_git_ref",
+            "api.services.wiki.content::generate_file_url",
+            "api.services.codemap::_extract_json",
+            "api.services.deep_research::latest_research_topic",
+            "tests.unit.test_google_embedder::main"
+          ]
+        },
+        {
+          "id": "retry-json",
+          "query": "which function retries when a model response is invalid JSON",
+          "targets": [
+            "api.services.codemap::_generate_json"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.schemas.models::Model",
+            "api.services.codemap::_extract_json",
+            "api.services.codemap::_generate_json",
+            "api.services.wiki.io::_generate_json_export",
+            "api.services.wiki.tasks::_generate_page_with_retry"
+          ]
+        },
+        {
+          "id": "collect-stream",
+          "query": "function that joins streaming completion chunks into one string",
+          "targets": [
+            "api.services.codemap::_collect_stream"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.routers.chat::chat_completions_stream",
+            "api.services.codemap::_collect_stream",
+            "api.clients.dashscope::DashscopeClient.parse_chat_completion",
+            "api.services.wiki.tasks::_generate_pages.one",
+            "api.clients.openrouter::OpenRouterClient._process_completion_response"
+          ]
+        },
+        {
+          "id": "generate-map",
+          "query": "Where is model output converted into an initial codemap skeleton?",
+          "targets": [
+            "api.services.codemap::generate_codemap"
+          ],
+          "rank": 3,
+          "hit_at_k": true,
+          "top": [
+            "api.prompts::CODEMAP_SKELETON_PROMPT",
+            "api.schemas.codemap::CodeMap",
+            "api.services.codemap::generate_codemap",
+            "api.schemas.models::Model",
+            "api.routers.codemap::codemap_stream"
+          ]
+        },
+        {
+          "id": "progress-jsonl",
+          "query": "Which helper creates newline-delimited JSON progress events?",
+          "targets": [
+            "api.services.codemap::_event"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_event",
+            "api.services.codemap::_generate_json",
+            "api.routers.repo::prepare_repo_index.event_stream",
+            "api.services.codemap::_extract_json",
+            "api.services.codemap::_repair_json"
+          ]
+        },
+        {
+          "id": "phase-event",
+          "query": "Which function creates phase status events?",
+          "targets": [
+            "api.services.codemap::_phase"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_phase",
+            "api.services.codemap::generate_codemap",
+            "api.services.codemap::_event",
+            "api.schemas.wiki::WikiTaskSummary.status",
+            "api.schemas.repo::WikiTaskSubmitResult.status"
+          ]
+        },
+        {
+          "id": "encoding-fallback",
+          "query": "function reads source files utf8 with gbk fallback",
+          "targets": [
+            "api.services.codemap::_read_source"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "api.services.codemap::_read_source",
+            "tests.backend.services.test_codemap::GBK_SOURCE",
+            "api.services.codemap::read_repo_file",
+            "tests.backend.services.test_codemap::_write_gbk_file"
+          ]
+        },
+        {
+          "id": "repo-traversal",
+          "query": "function guards repo file reads against path traversal",
+          "targets": [
+            "api.services.codemap::read_repo_file"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::read_repo_file",
+            "api.services.wiki.structure::read_repo_file_tree",
+            "tests.backend.services.test_codemap::test_read_repo_file_decodes_gbk",
+            "tests.backend.services.test_wiki_structure::test_read_repo_file_tree",
+            "api.services.codemap::_read_source"
+          ]
+        },
+        {
+          "id": "citation-link",
+          "query": "function renders code citation links and line anchors",
+          "targets": [
+            "api.services.wiki.content::_citation_link"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_line_anchor",
+            "api.services.wiki.content::_citation_link",
+            "tests.backend.services.test_wiki_content::test_single_line_citation",
+            "tests.backend.services.test_wiki_content::test_whole_file_citation_no_lines",
+            "api.schemas.auth::AuthorizationConfig.code"
+          ]
+        },
+        {
+          "id": "format-retrieval",
+          "query": "which helper formats retrieved chunks with file paths and source line ranges",
+          "targets": [
+            "api.services.codemap::_format_context"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_format_context",
+            "api.schemas.codemap::CodeMapCitation.file_path",
+            "api.schemas.wiki::WikiExportRequest.format",
+            "api.schemas.codemap::CodeMapCitation.start_line",
+            "api.schemas.codemap::CodeMapCitation.end_line"
+          ]
+        },
+        {
+          "id": "stream-collect",
+          "query": "How are asynchronous model stream calls collected?",
+          "targets": [
+            "api.services.codemap::_collect_stream"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.codemap::_collect_stream",
+            "api.schemas.models::Model",
+            "api.clients.ollama::call",
+            "api.clients.dashscope::DashScopeBatchEmbedder.__call__",
+            "api.clients.dashscope::DashScopeEmbedder.call"
+          ]
+        },
+        {
+          "id": "citation-cache",
+          "query": "Where are invalid citations skipped and file content cached before line grounding?",
+          "targets": [
+            "api.services.codemap::_ground_citations"
+          ],
+          "rank": 2,
+          "hit_at_k": true,
+          "top": [
+            "tests.backend.services.test_codemap::test_ground_citations_in_gbk_file",
+            "api.services.codemap::_ground_citations",
+            "tests.backend.services.test_wiki_content::test_whole_file_citation_no_lines",
+            "tests.backend.services.test_wiki_content::test_single_line_citation",
+            "api.services.wiki.content::post_process_wiki_content"
+          ]
+        },
+        {
+          "id": "line-anchor",
+          "query": "which helper makes github gitlab or bitbucket line anchors",
+          "targets": [
+            "api.services.wiki.content::_line_anchor"
+          ],
+          "rank": 1,
+          "hit_at_k": true,
+          "top": [
+            "api.services.wiki.content::_line_anchor",
+            "tests.backend.services.test_wiki_content::GITHUB",
+            "tests.test_config::make_repo",
+            "tests.test_extract_repo_name::TestExtractRepoNameFromUrl.test_extract_repo_name_bitbucket_urls",
+            "api.schemas.codemap::CodeMapCitation.start_line"
+          ]
+        }
+      ]
+    }
+  },
+  "index_fingerprint": "0f408120bb63d2493313034fd99a0293477473aeeb3fa3c584132c2721bc6853"
+}

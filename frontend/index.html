@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeGraph Agent</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">PYTHON REPOSITORY AGENT</p>
+      <h1>CodeGraph Agent</h1>
+    </div>
+      <p class="topnote">Planning · CodeGraph · ReAct 工具循环 · 持久记忆</p>
+  </header>
+
+  <main class="page">
+    <section class="auth-card panel">
+      <label for="apiKey">本地服务访问密钥</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="输入 CODEGRAPH_SERVICE_API_KEY">
+      <span class="hint">密钥只保存在当前页面内存中，不写入浏览器存储。</span>
+      <span id="connectionStatus" class="status">等待连接</span>
+    </section>
+
+    <section class="panel graph-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">STATIC CODE GRAPH</p>
+          <h2>代码逻辑图</h2>
+          <p class="muted">节点说明来自源码文档字符串或符号信息。边表示静态分析确认的关系。</p>
+        </div>
+        <div class="controls">
+          <label class="sr-only" for="symbolId">符号 ID</label>
+          <input id="symbolId" value="api.services.codemap::_ground_citations" aria-label="符号 ID">
+          <select id="direction" aria-label="关系方向">
+            <option value="both">调用者和被调用者</option>
+            <option value="calls">被调用者</option>
+            <option value="called_by">调用者</option>
+          </select>
+          <select id="depth" aria-label="关系深度">
+            <option value="1">1 层</option>
+            <option value="2" selected>2 层</option>
+            <option value="3">3 层</option>
+            <option value="4">4 层</option>
+          </select>
+          <button id="loadGraph" class="primary">构建逻辑图</button>
+        </div>
+      </div>
+      <div id="graphMessage" class="message">输入符号 ID 后构建图。</div>
+      <div class="graph-layout">
+        <div class="canvas-wrap">
+          <svg id="graphCanvas" viewBox="0 0 1100 620" role="img" aria-label="代码调用关系图">
+            <text x="550" y="300" text-anchor="middle" class="empty-label">等待加载代码逻辑图</text>
+          </svg>
+        </div>
+        <aside id="nodeDetails" class="details">
+          <h3>节点说明</h3>
+          <p class="muted">选择一个节点查看源码位置和说明。</p>
+        </aside>
+      </div>
+      <div class="legend">
+        <span><i class="dot root"></i>查询入口</span>
+        <span><i class="dot function"></i>函数或方法</span>
+        <span><i class="dot class"></i>类</span>
+        <span>箭头表示调用或继承方向</span>
+      </div>
+      <details class="unresolved-box">
+        <summary id="unresolvedSummary">未解析调用</summary>
+        <pre id="unresolvedCalls">没有记录未解析调用。</pre>
+      </details>
+    </section>
+
+    <section class="panel agent-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">READ-ONLY AGENT</p>
+          <h2>向代码 Agent 提问或提交修改</h2>
+          <p class="muted">服务默认只读。管理员开启后，页面每次修改仍需独立的人类审批密钥和 diff 确认。</p>
+        </div>
+      </div>
+      <textarea id="task" rows="3" maxlength="6000" placeholder="例如：解释 _ground_citations 怎样定位源码片段，并指出无法解析的调用。"></textarea>
+      <div class="agent-actions">
+        <label class="write-toggle"><input id="allowWebWrites" type="checkbox"> 本次允许 Agent 提交文件修改请求</label>
+        <input id="approvalKey" type="password" autocomplete="off" placeholder="单独的 Human-in-the-loop 审批密钥" hidden>
+        <button id="newConversation">新建会话</button>
+        <button id="runAgent" class="primary">运行 Agent</button>
+        <span id="agentStatus" class="status"></span>
+      </div>
+      <p class="hint write-hint">网页写入必须由服务管理员在本地 `.env` 设置 `CODEGRAPH_SERVICE_ALLOW_WRITES=true` 和独立 `CODEGRAPH_SERVICE_APPROVAL_KEY`。每个 diff 仍需你逐次批准；未配置时，页面选择框不会获得写入能力。</p>
+      <div id="approvalQueue" class="approval-queue" aria-live="polite"></div>
+      <pre id="agentAnswer" class="answer" aria-live="polite">Agent 的回答会显示在这里。</pre>
+      <pre id="agentTrace" class="trace"></pre>
+    </section>
+
+    <section class="panel memory-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">USER-APPROVED PERSISTENT MEMORY</p>
+          <h2>项目长期记忆</h2>
+          <p class="muted">只保存你明确提交的偏好、约束和项目事实。Agent 不会自动把自己的猜测写入记忆。</p>
+        </div>
+        <button id="refreshMemory">刷新记忆</button>
+      </div>
+      <div class="memory-form">
+        <select id="memoryKind" aria-label="记忆类型">
+          <option value="preference">偏好</option>
+          <option value="constraint">约束</option>
+          <option value="project_note">项目说明</option>
+          <option value="code_finding">代码发现</option>
+        </select>
+        <input id="memorySubject" maxlength="300" placeholder="主题，例如测试命令">
+        <input id="memorySource" maxlength="1000" placeholder="来源，例如用户确认 / 文件路径和行号">
+        <input id="memoryReason" maxlength="1000" placeholder="为什么要保存">
+        <textarea id="memoryContent" maxlength="6000" rows="3" placeholder="写入以后 Agent 可能用于后续任务的内容"></textarea>
+        <button id="saveMemory" class="primary">审阅并保存记忆</button>
+        <span id="memoryStatus" class="status"></span>
+      </div>
+      <div id="memoryList" class="memory-list"><p class="muted">输入服务密钥后加载此仓库的记忆。</p></div>
+    </section>
+
+    <footer>CodeGraph Agent · 本地代码分析 · 静态关系可能不完整</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{"id":"token-count","query":"estimate the number of model tokens in a document using the tokenizer library","targets":"api.rag.pipeline::count_tokens"}
+{"id":"recursive-document-read","query":"walk nested directories and load all supported files as documents","targets":"api.rag.pipeline::read_all_documents"}
+{"id":"chunk-source-lines","query":"attach the original source start and end line numbers to each text chunk","targets":"api.rag.pipeline::LineTrackingTextSplitter.call"}
+{"id":"build-data-transformers","query":"construct a sequential pipeline that splits documents and creates embeddings","targets":"api.rag.pipeline::prepare_data_pipeline"}
+{"id":"persist-transformed-documents","query":"convert document chunks to vectors and save them into the local database","targets":"api.rag.pipeline::transform_documents_and_save_to_db"}
+{"id":"reset-local-index","query":"clear an existing repository index and restore the database to a clean state","targets":"api.rag.pipeline::DatabaseManager.reset_database"}
+{"id":"index-repository","query":"prepare repository content and build the searchable embedding index","targets":"api.rag.pipeline::DatabaseManager.prepare_db_index"}
+{"id":"prepare-query-retriever","query":"configure a retriever for querying a repository database","targets":"api.rag.pipeline::DatabaseManager.prepare_retriever"}
+{"id":"repository-web-url","query":"create a browser URL for a file in a GitHub GitLab or Bitbucket repository","targets":"api.services.wiki.content::generate_file_url"}
+{"id":"markdown-escape","query":"escape square brackets in a file path before using it as a Markdown link label","targets":"api.services.wiki.content::_escape_label"}
+{"id":"resolve-citations","query":"normalize the details block and convert citation references into source links","targets":"api.services.wiki.content::post_process_wiki_content"}
+{"id":"read-repository-tree","query":"walk a cloned project folder and return the file tree and README contents","targets":"api.services.wiki.structure::read_repo_file_tree"}
+{"id":"quote-git-ref","query":"percent encode a branch or path so it is safe inside a URL path","targets":"api.services.wiki.content::_quote_git_ref"}
+{"id":"detect-branch","query":"find the active checked out repository branch and fall back to main","targets":"api.services.wiki.structure::detect_default_branch"}
+{"id":"parse-wiki-structure","query":"parse the language model XML response into the typed wiki structure","targets":"api.services.wiki.structure::parse_wiki_structure"}
