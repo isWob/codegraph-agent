@@ -308,6 +308,7 @@ def _execute_hitl_run(run: AgentRun) -> None:
             memory_store=memory, memory_scope=_request_memory_scope(workspace_root),
             conversation_context=(_conversation_store().context(run.conversation_id, run.principal)
                                   if run.conversation_id else []),
+            progress_callback=lambda event, **payload: _progress(run, event, **payload),
             planning_enabled=os.getenv("CODEGRAPH_PLANNING_ENABLED", "true").lower() == "true")
         with run.lock:
             run.status = result.get("status", "error")

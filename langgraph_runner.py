@@ -113,11 +113,16 @@ def build_graph(client: Any, index: dict[str, Any], workspace: WorkspaceTools, *
                 allow_writes: bool = False, allow_tests: bool = False,
                 max_model_calls: int = 8, max_tool_calls: int = 24,
                 max_context_chars: int = 180_000,
-                planning_enabled: bool = False):
+                planning_enabled: bool = False, progress_callback: Any | None = None):
     """构造模型、工具、模型的 LangGraph 状态图。"""
     tool_schemas = _tool_catalog(index, workspace, allow_writes, allow_tests)
 
+    def progress(event: str, **payload: Any) -> None:
+        if progress_callback is not None:
+            progress_callback(event, **payload)
+
     def plan_task(state: CodeAgentState) -> dict[str, Any]:
+        progress("planning_started")
         messages = state["messages"]
         planning_messages = messages + [{
             "role": "system",
@@ -162,6 +167,7 @@ def build_graph(client: Any, index: dict[str, Any], workspace: WorkspaceTools, *
                 "context_compactions": state.get("context_compactions", 0) + int(compacted)}
 
     def review_plan(state: CodeAgentState) -> dict[str, Any]:
+        progress("plan_review_started")
         plan = state.get("plan")
         if not isinstance(plan, dict):
             return {"plan_review": {"status": "not_available", "completed_steps": [],
@@ -233,6 +239,7 @@ def build_graph(client: Any, index: dict[str, Any], workspace: WorkspaceTools, *
                 "context_sizes": context_sizes, "usage": usages}
 
     def call_model(state: CodeAgentState) -> dict[str, Any]:
+        progress("model_call_started", model_calls=state.get("model_calls", 0) + 1)
         calls = state.get("model_calls", 0)
         if calls >= max_model_calls:
             return {"status": "model_call_limit"}
@@ -283,6 +290,7 @@ def build_graph(client: Any, index: dict[str, Any], workspace: WorkspaceTools, *
         return "execute_tools" if last.get("tool_calls") else END
 
     def execute_tools(state: CodeAgentState) -> dict[str, Any]:
+        progress("tool_execution_started", tool_calls=state.get("tool_calls", 0) + 1)
         messages = list(state["messages"])
         events = list(state.get("tool_events", []))
         used = state.get("tool_calls", 0)
@@ -346,6 +354,7 @@ def run_agent_langgraph(client: Any, task: str, index: dict[str, Any],
                         memory_store: MemoryStore | None = None,
                         memory_scope: str | None = None,
                         conversation_context: list[dict[str, str]] | None = None,
+                        progress_callback: Any | None = None,
                         planning_enabled: bool = False) -> dict[str, Any]:
     if not task.strip():
         raise ValueError("任务内容不能为空")
@@ -376,7 +385,8 @@ def run_agent_langgraph(client: Any, task: str, index: dict[str, Any],
     graph = build_graph(client, index, workspace, allow_writes=allow_writes,
                         allow_tests=allow_tests, max_model_calls=max_model_calls,
                         max_tool_calls=max_tool_calls, max_context_chars=max_context_chars,
-                        planning_enabled=planning_enabled)
+                        planning_enabled=planning_enabled,
+                        progress_callback=progress_callback)
     thread_id = thread_id or uuid.uuid4().hex
     tool_schemas = _tool_catalog(index, workspace, allow_writes, allow_tests)
     memories = (memory_store.recall(scope=memory_scope, query=task, limit=5)
