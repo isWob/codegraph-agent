@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 from workspace_tools import WorkspaceTools
 from conversation_store import ConversationStore, RedisConversationStore
 from run_store import RedisRunStore
+from repository_manager import RepositoryManager
 
 app = FastAPI(title="CodeGraph Agent Service", version="1.0.0")
 MAX_CONCURRENT = max(1, min(int(os.getenv("CODEGRAPH_MAX_CONCURRENT_RUNS", "2")), 16))
@@ -83,6 +84,10 @@ class AgentRunRequest(BaseModel):
     task: str = Field(min_length=1, max_length=6000)
     allow_writes: bool = False
     conversation_id: str | None = Field(default=None, max_length=32)
+    repository_url: str | None = Field(default=None, max_length=300)
+    commit: str | None = Field(default=None, max_length=100)
+    publish_pull_request: bool = False
+    base_branch: str = Field(default="main", pattern=r"^[A-Za-z0-9._/-]{1,80}$")
 
 
 class ApprovalDecision(BaseModel):
@@ -106,6 +111,12 @@ class AgentRun:
     allow_writes: bool
     conversation_id: str | None = None
     principal: str = ""
+    repository_url: str | None = None
+    commit: str | None = None
+    publish_pull_request: bool = False
+    base_branch: str = "main"
+    workspace_info: dict[str, str] | None = None
+    pull_request: dict[str, Any] | None = None
     progress: list[dict[str, object]] = field(default_factory=list)
     progress_seq: int = 0
     status: str = "queued"
@@ -167,6 +178,10 @@ def _agent_run_from_redis(data: dict[str, Any]) -> AgentRun:
         data.get("allow_writes", False) in {True, "True", "true"},
         None if conversation_id in {None, "None", ""} else str(conversation_id),
         str(data.get("principal", "")), status=str(data.get("status", "queued")),
+        repository_url=data.get("repository_url"), commit=data.get("commit"),
+        publish_pull_request=data.get("publish_pull_request", False) in {True, "True", "true"},
+        base_branch=str(data.get("base_branch", "main")),
+        workspace_info=data.get("workspace_info"), pull_request=data.get("pull_request"),
         answer=str(data.get("answer", "")), plan=data.get("plan"),
         plan_review=data.get("plan_review"), error=data.get("error"),
         model_calls=int(data.get("model_calls", 0)),
@@ -333,6 +348,10 @@ def _run_public(run: AgentRun) -> dict[str, object]:
         return {"run_id": run.run_id, "status": run.status,
                 "task": run.task, "allow_writes": run.allow_writes,
                 "conversation_id": run.conversation_id,
+                "repository_url": run.repository_url,
+                "commit": run.commit,
+                "branch": run.workspace_info.get("branch") if run.workspace_info else None,
+                "pull_request": run.pull_request,
                 "answer": run.answer, "plan": run.plan,
                 "plan_review": run.plan_review, "error": run.error,
                 "model_calls": run.model_calls, "tool_calls": run.tool_calls,
@@ -359,9 +378,25 @@ def _execute_hitl_run(run: AgentRun) -> None:
     _progress(run, "run_started", status="running")
     workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
     index_path = Path(os.getenv("CODEGRAPH_INDEX", "")).resolve()
+    repository_manager = RepositoryManager(os.getenv(
+        "CODEGRAPH_WORKSPACES_DIR", str(RUNS_DIR / "workspaces")))
     try:
-        if not workspace_root.is_dir() or not index_path.is_file():
-            raise RuntimeError("workspace or index is unavailable")
+        if run.repository_url:
+            _progress(run, "repository_clone_started", repository_url=run.repository_url,
+                      commit=run.commit)
+            run.workspace_info = repository_manager.clone_worktree(
+                run.run_id, run.repository_url, run.commit)
+            workspace_root = Path(run.workspace_info["worktree"])
+            index = cg.build_index(workspace_root)
+            (RUNS_DIR / run.run_id).mkdir(parents=True, exist_ok=True)
+            run.workspace_info["index"] = str(RUNS_DIR / run.run_id / "index.json")
+            cg.save_index(index, run.workspace_info["index"])
+            _progress(run, "repository_worktree_ready",
+                      branch=run.workspace_info["branch"], workspace=str(workspace_root))
+        else:
+            if not workspace_root.is_dir() or not index_path.is_file():
+                raise RuntimeError("workspace or index is unavailable")
+            index = cg.load_index(index_path)
         _progress(run, "workspace_loaded")
         base_url = os.getenv("CODEGRAPH_BASE_URL", "")
         if urlparse(base_url).hostname not in {"localhost", "127.0.0.1", "::1"} and \
@@ -369,8 +404,7 @@ def _execute_hitl_run(run: AgentRun) -> None:
             raise RuntimeError("remote code upload is disabled")
         model_client = ChatCompletions(base_url, os.getenv("CODEGRAPH_API_KEY", ""),
                                        os.getenv("CODEGRAPH_MODEL", ""))
-        index = cg.load_index(index_path)
-        if not cg.index_is_fresh(index):
+        if not run.repository_url and not cg.index_is_fresh(index):
             index = cg.build_index(workspace_root)
         output = RUNS_DIR / run.run_id
         output.mkdir(parents=True, exist_ok=True)
@@ -419,6 +453,12 @@ def _execute_hitl_run(run: AgentRun) -> None:
         if result.get("status") == "completed" and run.conversation_id:
             _conversation_store().append_turn(run.conversation_id, run.principal,
                                               run.task, result.get("answer", ""), run.run_id)
+        if result.get("status") == "completed" and run.publish_pull_request:
+            _progress(run, "pull_request_publish_started", branch=run.workspace_info["branch"])
+            run.pull_request = repository_manager.publish_pull_request(
+                run.workspace_info, base=run.base_branch)
+            _persist_run(run)
+            _progress(run, "pull_request_published", **run.pull_request)
     except Exception as exc:  # noqa: BLE001 - retain a bounded run-level error
         with run.lock:
             run.status = "error"
@@ -452,6 +492,15 @@ def start_agent_run(payload: AgentRunRequest,
                     x_user_id: str | None = Header(default=None,
                                                    alias="X-User-ID")) -> dict[str, object]:
     principal = _principal(authorization, x_user_id)
+    if payload.publish_pull_request and not payload.repository_url:
+        raise HTTPException(status_code=422, detail="publish_pull_request requires repository_url")
+    if payload.publish_pull_request and not payload.allow_writes:
+        raise HTTPException(status_code=422, detail="publish_pull_request requires allow_writes=true")
+    if payload.repository_url:
+        try:
+            RepositoryManager.validate_url(payload.repository_url)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
     if payload.conversation_id:
         _conversation_context(payload.conversation_id, principal)
     server_write_enabled = os.getenv("CODEGRAPH_SERVICE_ALLOW_WRITES", "false").lower() == "true"
@@ -470,7 +519,8 @@ def start_agent_run(payload: AgentRunRequest,
         if len(_runs) >= 500:
             raise HTTPException(status_code=429, detail="too many retained agent runs")
         run = AgentRun(uuid.uuid4().hex[:16], payload.task, payload.allow_writes,
-                       payload.conversation_id, principal)
+                       payload.conversation_id, principal, payload.repository_url,
+                       payload.commit, payload.publish_pull_request, payload.base_branch)
         _runs[run.run_id] = run
     _persist_run(run)
     store = _run_store()
