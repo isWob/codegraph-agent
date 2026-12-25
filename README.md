@@ -47,7 +47,7 @@ uv run --project projects/codegraph-agent python -B projects/codegraph-agent/age
 --allow-tests --tests-dir tests --test-runner docker --test-docker-image python:3.12-slim
 ```
 
-索引、检索和工具逻辑使用 Python 标准库。LangGraph 运行需要 `uv sync --project projects/codegraph-agent`，建议使用 Python 3.11 或更新版本。`-B` 表示不生成 Python 字节码缓存。零基础逐课教程见[学习指南](LEARNING_GUIDE.md)。企业落地能力和剩余差距见[就绪度说明](ENTERPRISE_READINESS.md)。项目范围、验证状态和限制见[项目状态](PROJECT_STATUS.md)，面试讲解建议见[面试提纲](INTERVIEW.md)，索引产物的上游来源见[产物来源说明](ARTIFACTS_NOTICE.md)。
+索引、检索和工具逻辑使用 Python 标准库。LangGraph 运行需要 `uv sync --project projects/codegraph-agent`，建议使用 Python 3.11 或更新版本。`-B` 表示不生成 Python 字节码缓存。项目边界以本 README 和代码中的测试、配置为准。
 
 脚本化编码演示会创建一个临时玩具仓库，先记录失败测试，再搜索实现、预览一个由 SHA-256 保护的精确补丁、应用补丁并运行固定的 Python 单元测试命令。演示不需要模型密钥，结束后会删除临时仓库；对潜在敏感字段脱敏后的调用轨迹和简要报告保存在 `artifacts/`。
 
@@ -178,12 +178,7 @@ codegraph-agent/
 │   ├── demo.py                        代码检索/关系追踪演示
 │   └── coding_loop_demo.py            固定工具序列的补丁与测试闭环演示
 ├── artifacts/                         本地索引、逐题结果和运行轨迹
-├── DESIGN.md                           架构、指标与设计取舍
-├── INTERVIEW.md                        面试讲解提纲
-├── PROJECT_STATUS.md                   项目完成度与剩余边界
-├── LEARNING_GUIDE.md                   从零开始的逐课学习指南
-├── ENTERPRISE_READINESS.md             企业落地能力、差距和验证边界
-└── ARTIFACTS_NOTICE.md                 上游产物来源说明
+└── pyproject.toml                      依赖与可选功能配置
 ```
 
 ## 后续高价值扩展
