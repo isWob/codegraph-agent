@@ -73,6 +73,8 @@ button:disabled { opacity: .55; cursor: wait; }
 .agent-panel textarea { display: block; width: 100%; resize: vertical; }
 .memory-panel { padding: 22px; margin-bottom: 18px; }
 .memory-form { display: grid; grid-template-columns: 180px 1fr 1fr 1fr; gap: 9px; align-items: center; }
+.remote-task-fields { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 9px; margin: 9px 0; }
+.remote-task-fields input { min-width: 0; }
 .memory-form textarea { grid-column: 1 / -1; width: 100%; resize: vertical; }
 .memory-form button { justify-self: start; }
 .memory-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-top: 18px; }
@@ -104,5 +106,6 @@ footer { padding: 7px 2px; color: #718194; text-align: center; font-size: 12px; 
   #symbolId { min-width: min(360px, 75vw); }
   .auth-card { grid-template-columns: 1fr; gap: 8px; }
   .memory-form { grid-template-columns: 1fr; }
+  .remote-task-fields { grid-template-columns: 1fr; }
   .topbar { align-items: start; flex-direction: column; }
 }

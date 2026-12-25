@@ -88,6 +88,9 @@ class AgentRunRequest(BaseModel):
     commit: str | None = Field(default=None, max_length=100)
     publish_pull_request: bool = False
     base_branch: str = Field(default="main", pattern=r"^[A-Za-z0-9._/-]{1,80}$")
+    allow_tests: bool = False
+    test_dir: str | None = Field(default=None, max_length=200)
+    test_docker_image: str | None = Field(default=None, max_length=300)
 
 
 class ApprovalDecision(BaseModel):
@@ -115,6 +118,9 @@ class AgentRun:
     commit: str | None = None
     publish_pull_request: bool = False
     base_branch: str = "main"
+    allow_tests: bool = False
+    test_dir: str | None = None
+    test_docker_image: str | None = None
     workspace_info: dict[str, str] | None = None
     pull_request: dict[str, Any] | None = None
     progress: list[dict[str, object]] = field(default_factory=list)
@@ -181,6 +187,8 @@ def _agent_run_from_redis(data: dict[str, Any]) -> AgentRun:
         repository_url=data.get("repository_url"), commit=data.get("commit"),
         publish_pull_request=data.get("publish_pull_request", False) in {True, "True", "true"},
         base_branch=str(data.get("base_branch", "main")),
+        allow_tests=data.get("allow_tests", False) in {True, "True", "true"},
+        test_dir=data.get("test_dir"), test_docker_image=data.get("test_docker_image"),
         workspace_info=data.get("workspace_info"), pull_request=data.get("pull_request"),
         answer=str(data.get("answer", "")), plan=data.get("plan"),
         plan_review=data.get("plan_review"), error=data.get("error"),
@@ -264,7 +272,8 @@ def health() -> dict[str, object]:
     required = ["CODEGRAPH_WORKSPACE", "CODEGRAPH_INDEX", "CODEGRAPH_BASE_URL",
                 "CODEGRAPH_API_KEY", "CODEGRAPH_MODEL"]
     return {"status": "ok", "agent_configured": all(os.getenv(key) for key in required),
-            "write_tools_enabled": False, "test_tools_enabled": False,
+            "write_tools_enabled": False,
+            "test_tools_enabled": os.getenv("CODEGRAPH_SERVICE_ALLOW_TESTS", "false").lower() == "true",
             "planning_enabled": os.getenv("CODEGRAPH_PLANNING_ENABLED", "true").lower() == "true",
             "graph_ui_enabled": True, "long_term_memory_enabled": True,
             "web_write_enabled": (os.getenv("CODEGRAPH_SERVICE_ALLOW_WRITES", "false").lower() == "true"
@@ -351,7 +360,10 @@ def _run_public(run: AgentRun) -> dict[str, object]:
                 "repository_url": run.repository_url,
                 "commit": run.commit,
                 "branch": run.workspace_info.get("branch") if run.workspace_info else None,
+                "workspace_info": run.workspace_info,
                 "pull_request": run.pull_request,
+                "allow_tests": run.allow_tests,
+                "test_dir": run.test_dir,
                 "answer": run.answer, "plan": run.plan,
                 "plan_review": run.plan_review, "error": run.error,
                 "model_calls": run.model_calls, "tool_calls": run.tool_calls,
@@ -425,13 +437,16 @@ def _execute_hitl_run(run: AgentRun) -> None:
 
         workspace = WorkspaceTools(
             workspace_root, index, allow_writes=run.allow_writes,
-            allow_test_execution=False,
+            allowed_test_dirs={run.test_dir} if run.test_dir else set(),
+            allow_test_execution=run.allow_tests,
+            test_runner="docker" if run.allow_tests else "host",
+            test_docker_image=run.test_docker_image,
             approval_callback=request_approval if run.allow_writes else None,
             trace_path=output / "workspace_trace.jsonl")
         memory = _memory_store()
         result = run_agent_langgraph(
             model_client, run.task, index, workspace, allow_writes=run.allow_writes,
-            allow_tests=False, report_dir=output,
+            allow_tests=run.allow_tests, report_dir=output,
             max_model_calls=min(int(os.getenv("CODEGRAPH_MAX_MODEL_CALLS", "12")), 30),
             max_tool_calls=min(int(os.getenv("CODEGRAPH_MAX_TOOL_CALLS", "24")), 100),
             memory_store=memory, memory_scope=_request_memory_scope(workspace_root),
@@ -496,6 +511,13 @@ def start_agent_run(payload: AgentRunRequest,
         raise HTTPException(status_code=422, detail="publish_pull_request requires repository_url")
     if payload.publish_pull_request and not payload.allow_writes:
         raise HTTPException(status_code=422, detail="publish_pull_request requires allow_writes=true")
+    if payload.allow_tests:
+        if os.getenv("CODEGRAPH_SERVICE_ALLOW_TESTS", "false").lower() != "true":
+            raise HTTPException(status_code=403, detail="web test execution is disabled by the service administrator")
+        if not payload.test_dir or not payload.test_docker_image:
+            raise HTTPException(status_code=422, detail="allow_tests requires test_dir and test_docker_image")
+        if not payload.repository_url:
+            raise HTTPException(status_code=422, detail="web tests require a per-run repository workspace")
     if payload.repository_url:
         try:
             RepositoryManager.validate_url(payload.repository_url)
@@ -520,7 +542,8 @@ def start_agent_run(payload: AgentRunRequest,
             raise HTTPException(status_code=429, detail="too many retained agent runs")
         run = AgentRun(uuid.uuid4().hex[:16], payload.task, payload.allow_writes,
                        payload.conversation_id, principal, payload.repository_url,
-                       payload.commit, payload.publish_pull_request, payload.base_branch)
+                       payload.commit, payload.publish_pull_request, payload.base_branch,
+                       payload.allow_tests, payload.test_dir, payload.test_docker_image)
         _runs[run.run_id] = run
     _persist_run(run)
     store = _run_store()

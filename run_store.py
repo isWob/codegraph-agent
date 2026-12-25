@@ -64,7 +64,8 @@ class RedisRunStore:
         data = self.client.hgetall(self._key(run_id))
         if not data:
             return None
-        for key in ("plan", "plan_review", "error", "usage", "pending_approvals"):
+        for key in ("plan", "plan_review", "error", "usage", "pending_approvals",
+                    "workspace_info", "pull_request"):
             if data.get(key) in (None, "", "None"):
                 data[key] = None if key != "usage" else []
                 continue

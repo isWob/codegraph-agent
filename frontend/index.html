@@ -81,6 +81,13 @@
         </div>
       </div>
       <textarea id="task" rows="3" maxlength="6000" placeholder="例如：解释 _ground_citations 怎样定位源码片段，并指出无法解析的调用。"></textarea>
+      <div class="remote-task-fields">
+        <input id="repositoryUrl" type="url" placeholder="可选：HTTPS GitHub 仓库地址">
+        <input id="repositoryCommit" maxlength="100" placeholder="commit 或分支，默认 HEAD">
+        <input id="testDir" maxlength="200" placeholder="可选：Docker 测试目录，例如 tests">
+        <input id="testImage" maxlength="300" placeholder="固定 Docker 镜像或 digest">
+        <label class="write-toggle"><input id="publishPullRequest" type="checkbox"> 完成后创建 Pull Request</label>
+      </div>
       <div class="agent-actions">
         <label class="write-toggle"><input id="allowWebWrites" type="checkbox"> 本次允许 Agent 提交文件修改请求</label>
         <input id="approvalKey" type="password" autocomplete="off" placeholder="单独的 Human-in-the-loop 审批密钥" hidden>

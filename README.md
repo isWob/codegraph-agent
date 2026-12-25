@@ -258,11 +258,14 @@ SQLite 仍用于长期记忆和 LangGraph checkpoint。Trace、测试日志、di
   "repository_url": "https://github.com/example/project",
   "commit": "main",
   "publish_pull_request": false,
-  "base_branch": "main"
+  "base_branch": "main",
+  "allow_tests": true,
+  "test_dir": "tests",
+  "test_docker_image": "python:3.12-slim@sha256:<固定摘要>"
 }
 ```
 
-服务器要求仓库地址为 HTTPS GitHub URL。私有仓库需要由服务端安全注入 `CODEGRAPH_GITHUB_TOKEN`，请求体不能携带令牌。`publish_pull_request=true` 还要求 `allow_writes=true`，任务完成后会提交 `agent/<run_id>` 分支并调用 GitHub API 创建 Pull Request。当前只读任务可以进入 Redis Streams 并由多个 Worker 并发消费，写入任务仍在当前服务进程中等待 Human-in-the-loop 审批。
+服务器要求仓库地址为 HTTPS GitHub URL。私有仓库需要由服务端安全注入 `CODEGRAPH_GITHUB_TOKEN`，请求体不能携带令牌。`publish_pull_request=true` 还要求 `allow_writes=true`，任务完成后会提交 `agent/<run_id>` 分支并调用 GitHub API 创建 Pull Request。网页测试必须由管理员设置 `CODEGRAPH_SERVICE_ALLOW_TESTS=true`，请求指定固定 Docker 镜像、测试目录和 `allow_tests=true`，测试只在无网络、只读挂载的容器中执行。当前只读任务可以进入 Redis Streams 并由多个 Worker 并发消费，写入任务仍在当前服务进程中等待 Human-in-the-loop 审批。
 
 只查看代码图和记忆管理时不需要模型密钥。PowerShell 可以临时配置本地只读服务：
 

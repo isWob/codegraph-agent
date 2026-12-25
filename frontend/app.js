@@ -220,8 +220,15 @@ async function runAgent() {
   try {
     const conversation = await ensureConversation();
     const started = await requestJson("/v1/agent/runs", {
-      method: "POST", body: JSON.stringify({ task, allow_writes: allowWrites,
-        conversation_id: conversation }),
+      method: "POST", body: JSON.stringify({
+        task, allow_writes: allowWrites, conversation_id: conversation,
+        repository_url: $("repositoryUrl").value.trim() || null,
+        commit: $("repositoryCommit").value.trim() || null,
+        publish_pull_request: $("publishPullRequest").checked,
+        allow_tests: Boolean($("testDir").value.trim()),
+        test_dir: $("testDir").value.trim() || null,
+        test_docker_image: $("testImage").value.trim() || null,
+      }),
     });
     streamRunProgress(started.run_id).catch((error) => {
       setStatus("agentStatus", error.message, "error");
