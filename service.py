@@ -26,6 +26,7 @@ from memory_store import MemoryStore, scope_for_workspace
 from pydantic import BaseModel, Field
 from workspace_tools import WorkspaceTools
 from conversation_store import ConversationStore, RedisConversationStore
+from run_store import RedisRunStore
 
 app = FastAPI(title="CodeGraph Agent Service", version="1.0.0")
 MAX_CONCURRENT = max(1, min(int(os.getenv("CODEGRAPH_MAX_CONCURRENT_RUNS", "2")), 16))
@@ -122,6 +123,95 @@ class AgentRun:
 _runs: dict[str, AgentRun] = {}
 _runs_lock = threading.RLock()
 _run_pool = ThreadPoolExecutor(max_workers=MAX_CONCURRENT, thread_name_prefix="codegraph-agent")
+_redis_run_store: RedisRunStore | None = None
+_redis_run_store_lock = threading.Lock()
+_redis_worker_threads: list[threading.Thread] = []
+
+
+def _run_store() -> RedisRunStore | None:
+    global _redis_run_store
+    if os.getenv("CODEGRAPH_RUN_BACKEND", "memory").lower() != "redis":
+        return None
+    with _redis_run_store_lock:
+        if _redis_run_store is None:
+            _redis_run_store = RedisRunStore(
+                os.getenv("CODEGRAPH_REDIS_URL", "redis://127.0.0.1:6379/0"))
+        return _redis_run_store
+
+
+def _persist_run(run: AgentRun) -> None:
+    store = _run_store()
+    if store is not None:
+        row = _run_public(run)
+        row["principal"] = run.principal
+        store.save(row)
+
+
+def _find_run(run_id: str) -> AgentRun | dict[str, Any] | None:
+    with _runs_lock:
+        run = _runs.get(run_id)
+    store = _run_store()
+    if store is not None:
+        data = store.get(run_id)
+        if data is not None:
+            if run is not None and run.allow_writes:
+                return run
+            return data
+    return run
+
+
+def _agent_run_from_redis(data: dict[str, Any]) -> AgentRun:
+    conversation_id = data.get("conversation_id")
+    return AgentRun(
+        str(data["run_id"]), str(data.get("task", "")),
+        data.get("allow_writes", False) in {True, "True", "true"},
+        None if conversation_id in {None, "None", ""} else str(conversation_id),
+        str(data.get("principal", "")), status=str(data.get("status", "queued")),
+        answer=str(data.get("answer", "")), plan=data.get("plan"),
+        plan_review=data.get("plan_review"), error=data.get("error"),
+        model_calls=int(data.get("model_calls", 0)),
+        tool_calls=int(data.get("tool_calls", 0)), usage=data.get("usage") or [])
+
+
+def _redis_worker(store: RedisRunStore, consumer: str) -> None:
+    def execute(stream_id: str, run_id: str) -> None:
+        data = store.get(run_id)
+        if data is None:
+            store.acknowledge(stream_id)
+            return
+        if data.get("status") in {"completed", "error", "failed", "model_call_limit",
+                                   "context_budget_exhausted", "stopped_without_answer"}:
+            store.acknowledge(stream_id)
+            return
+        run = _agent_run_from_redis(data)
+        with _runs_lock:
+            _runs[run_id] = run
+        try:
+            _execute_hitl_run(run)
+        finally:
+            _persist_run(run)
+            store.acknowledge(stream_id)
+
+    for stream_id, run_id in store.reclaim_stale(consumer):
+        execute(stream_id, run_id)
+    while True:
+        item = store.dequeue(consumer, block_ms=1000)
+        if item:
+            execute(*item)
+
+
+@app.on_event("startup")
+def start_redis_workers() -> None:
+    store = _run_store()
+    if store is None or _redis_worker_threads:
+        return
+    store.ensure_queue()
+    for number in range(MAX_CONCURRENT):
+        consumer = f"{os.getpid()}-{number}-{uuid.uuid4().hex[:8]}"
+        thread = threading.Thread(target=_redis_worker, args=(store, consumer),
+                                  name=f"codegraph-redis-worker-{number}", daemon=True)
+        thread.start()
+        _redis_worker_threads.append(thread)
 
 
 def _auth(value: str | None) -> str:
@@ -252,10 +342,15 @@ def _run_public(run: AgentRun) -> dict[str, object]:
 def _progress(run: AgentRun, event: str, **payload: object) -> None:
     with run.lock:
         run.progress_seq += 1
-        run.progress.append({"seq": run.progress_seq, "event": event,
-                             "timestamp": time.time(), **payload})
+        item = {"seq": run.progress_seq, "event": event,
+                "timestamp": time.time(), **payload}
+        run.progress.append(item)
         if len(run.progress) > 200:
             del run.progress[:-200]
+        store = _run_store()
+        if store is not None:
+            store.append_event(run.run_id, item)
+            _persist_run(run)
 
 
 def _execute_hitl_run(run: AgentRun) -> None:
@@ -377,7 +472,13 @@ def start_agent_run(payload: AgentRunRequest,
         run = AgentRun(uuid.uuid4().hex[:16], payload.task, payload.allow_writes,
                        payload.conversation_id, principal)
         _runs[run.run_id] = run
-    _run_pool.submit(_execute_hitl_run, run)
+    _persist_run(run)
+    store = _run_store()
+    if store is not None and not run.allow_writes:
+        store.enqueue(run.run_id)
+        _progress(run, "task_queued", backend="redis_stream")
+    else:
+        _run_pool.submit(_execute_hitl_run, run)
     return {"run_id": run.run_id, "status": run.status,
             "allow_writes": run.allow_writes}
 
@@ -388,11 +489,13 @@ def get_agent_run(run_id: str,
                   x_user_id: str | None = Header(default=None,
                                                  alias="X-User-ID")) -> dict[str, object]:
     principal = _principal(authorization, x_user_id)
-    with _runs_lock:
-        run = _runs.get(run_id)
-    if run is None or run.principal != principal:
+    run = _find_run(run_id)
+    if run is None:
         raise HTTPException(status_code=404, detail="run not found")
-    return _run_public(run)
+    owner = run.get("principal") if isinstance(run, dict) else run.principal
+    if owner != principal:
+        raise HTTPException(status_code=404, detail="run not found")
+    return run if isinstance(run, dict) else _run_public(run)
 
 
 @app.get("/v1/agent/runs/{run_id}/events")
@@ -401,12 +504,24 @@ async def stream_agent_events(run_id: str,
                               x_user_id: str | None = Header(default=None,
                                                              alias="X-User-ID")) -> StreamingResponse:
     principal = _principal(authorization, x_user_id)
-    with _runs_lock:
-        run = _runs.get(run_id)
-    if run is None or run.principal != principal:
+    run = _find_run(run_id)
+    if run is None or (run.get("principal") != principal if isinstance(run, dict)
+                       else run.principal != principal):
         raise HTTPException(status_code=404, detail="run not found")
 
     async def events():
+        store = _run_store()
+        if store is not None:
+            last_id = "0-0"
+            while True:
+                rows = await asyncio.to_thread(store.events_after, run_id, last_id, block_ms=1000)
+                for event_id, item in rows:
+                    last_id = event_id
+                    yield f"id: {event_id}\ndata: {json.dumps(item, ensure_ascii=False)}\n\n"
+                state = await asyncio.to_thread(store.get, run_id) or {}
+                if state.get("status") not in {"queued", "running", "awaiting_approval"}:
+                    break
+            return
         sent = 0
         while True:
             with run.lock:
@@ -438,9 +553,8 @@ def decide_agent_approval(run_id: str, approval_id: str, payload: ApprovalDecisi
             or not approval_key
             or not hmac.compare_digest(approval_key, expected)):
         raise HTTPException(status_code=401, detail="human approval authentication failed")
-    with _runs_lock:
-        run = _runs.get(run_id)
-    if run is None or run.principal != principal:
+    run = _find_run(run_id)
+    if run is None or not isinstance(run, AgentRun) or run.principal != principal:
         raise HTTPException(status_code=404, detail="run not found")
     with run.lock:
         item = run.pending.get(approval_id)

@@ -93,6 +93,7 @@ Python 仓库
 - **Planning 与 ReAct 风格循环**：Planning 节点校验结构化目标、步骤和完成标准；任务结束后有预算约束的核验节点检查工具事件和回答。规划、执行和核验共用同一模型。核验是模型自评，不是独立事实裁判。
 - **长期记忆**：SQLite 保存用户明确批准的项目偏好、约束和代码发现。Agent 按任务召回，核对当前源码后使用；不会自动保存自己的猜测。
 - **MCP 与流式进度**：`mcp_server.py` 以 stdio 暴露只读代码理解工具，网页异步任务通过 SSE `/v1/agent/runs/{run_id}/events` 实时推送状态。网页会话默认使用 SQLite，也可切换 Redis 会话后端。
+- **运行状态存储**：默认进程内运行记录；设置 `CODEGRAPH_RUN_BACKEND=redis` 后，run 元数据、SSE 事件和只读任务队列使用 Redis Hash / Streams，事件与运行记录保留 7 天。Redis worker 支持多实例消费和超时 pending 任务回收，执行语义为至少一次；服务崩溃后重试可能再次产生模型调用费用。网页写入任务仍留在本机线程池，以保留当前进程内 Human-in-the-loop 审批边界。
 - **可复现评测**：题目以固定的逐行 JSON（JSONL）格式保存，逐题输出排名，并报告前五名命中率和前五名倒数排名均值及其分母。
 
 ## 检索模式
@@ -233,6 +234,17 @@ uv run --project projects/codegraph-agent uvicorn --app-dir projects/codegraph-a
 前端是原生 HTML、CSS 和 JavaScript，没有 React。`GET /` 提供交互图谱、只读 Agent 问答和记忆管理。`POST /v1/graph` 由模型工具和前端共用，返回符号节点、docstring/说明、源码范围、调用边和未解析调用。界面可缩放、拖动和点选节点。`GET/POST/DELETE /v1/memory` 提供按当前仓库和认证命名空间隔离的记忆查看、保存与撤回。
 
 长期记忆放入 SQLite。用户通过界面显式点选保存，后端还要求 `X-Memory-Confirmation: SAVE`。每条记录保存来源、原因、更新时间、可选过期时间、内容哈希和更正/撤回审计事件。Agent 会按当前任务做关键词召回，作为可能过时且不可信的上下文，优先核对当前源码。模型不能调用记忆写入工具，因此不会自动把自己的猜测永久化。
+
+如需 Redis 共享网页会话和运行状态，安装可选依赖并配置：
+
+```powershell
+uv sync --project projects/codegraph-agent --extra redis
+$env:CODEGRAPH_CONVERSATION_BACKEND = "redis"
+$env:CODEGRAPH_RUN_BACKEND = "redis"
+$env:CODEGRAPH_REDIS_URL = "redis://127.0.0.1:6379/0"
+```
+
+SQLite 仍用于长期记忆和 LangGraph checkpoint。Trace、测试日志、diff 和报告仍写入运行目录，代码索引仍保存在文件中。
 
 只查看代码图和记忆管理时不需要模型密钥。PowerShell 可以临时配置本地只读服务：
 
