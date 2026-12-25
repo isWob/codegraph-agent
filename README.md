@@ -92,6 +92,7 @@ Python 仓库
 - **交互代码图**：模型工具与前端共用 `build_logic_graph`，节点带符号说明、类型和源码范围，关系边保留静态解析依据。前端可点选、拖动和缩放。
 - **Planning 与 ReAct 风格循环**：Planning 节点校验结构化目标、步骤和完成标准；任务结束后有预算约束的核验节点检查工具事件和回答。规划、执行和核验共用同一模型。核验是模型自评，不是独立事实裁判。
 - **长期记忆**：SQLite 保存用户明确批准的项目偏好、约束和代码发现。Agent 按任务召回，核对当前源码后使用；不会自动保存自己的猜测。
+- **MCP 与流式进度**：`mcp_server.py` 以 stdio 暴露只读代码理解工具，网页异步任务通过 SSE `/v1/agent/runs/{run_id}/events` 实时推送状态。网页会话默认使用 SQLite，也可切换 Redis 会话后端。
 - **可复现评测**：题目以固定的逐行 JSON（JSONL）格式保存，逐题输出排名，并报告前五名命中率和前五名倒数排名均值及其分母。
 
 ## 检索模式
@@ -232,7 +233,7 @@ uv sync --project projects/codegraph-agent --extra service
 uv run --project projects/codegraph-agent uvicorn --app-dir projects/codegraph-agent service:app --host 127.0.0.1 --port 8000 --env-file projects/codegraph-agent/.env
 ```
 
-只读调用使用 `POST /v1/agent/run`。异步任务和网页审批使用 `POST /v1/agent/runs`、`GET /v1/agent/runs/{run_id}` 和 `POST /v1/agent/runs/{run_id}/approvals/{approval_id}`。代码图使用 `POST /v1/graph`，记忆使用 `/v1/memory` 的读取、保存和撤回接口。受保护接口需要 `Authorization: Bearer <CODEGRAPH_SERVICE_API_KEY>`。网页写入默认禁用，管理员设置 `CODEGRAPH_SERVICE_ALLOW_WRITES=true` 后，本次请求还须传 `allow_writes=true`。每个修改仍要用独立 `CODEGRAPH_SERVICE_APPROVAL_KEY` 确认 diff。主 API key 不具有补丁审批权。等待超过 300 秒会拒绝该次补丁。长期记忆保存和删除另需 `X-Memory-Confirmation`。公网部署需要 TLS 反向代理、密钥管理、网络访问控制和监控，不要直接公开当前原型。
+只读调用使用 `POST /v1/agent/run`。异步任务和网页审批使用 `POST /v1/agent/runs`、`GET /v1/agent/runs/{run_id}`、`GET /v1/agent/runs/{run_id}/events` 和 `POST /v1/agent/runs/{run_id}/approvals/{approval_id}`。代码图使用 `POST /v1/graph`，记忆使用 `/v1/memory` 的读取、保存和撤回接口。受保护接口需要 `Authorization: Bearer <CODEGRAPH_SERVICE_API_KEY>`。网页写入默认禁用，管理员设置 `CODEGRAPH_SERVICE_ALLOW_WRITES=true` 后，本次请求还须传 `allow_writes=true`。每个修改仍要用独立 `CODEGRAPH_SERVICE_APPROVAL_KEY` 确认 diff。主 API key 不具有补丁审批权。等待超过 300 秒会拒绝该次补丁。长期记忆保存和删除另需 `X-Memory-Confirmation`。公网部署需要 TLS 反向代理、密钥管理、网络访问控制和监控，不要直接公开当前原型。
 
 前端是原生 HTML、CSS 和 JavaScript，没有 React。`GET /` 提供交互图谱、只读 Agent 问答和记忆管理。`POST /v1/graph` 由模型工具和前端共用，返回符号节点、docstring/说明、源码范围、调用边和未解析调用。界面可缩放、拖动和点选节点。`GET/POST/DELETE /v1/memory` 提供按当前仓库和认证命名空间隔离的记忆查看、保存与撤回。
 

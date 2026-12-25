@@ -21,6 +21,9 @@
 - 提供本地交互前端，包含可点选的静态代码图、只读 Agent 问答和 SQLite 长期记忆管理。前端使用原生 JavaScript，没有 React。
 - SQLite 长期记忆保存用户确认的偏好、约束和代码发现，带来源、原因、过期时间、哈希与更正/撤回审计；Agent 只读取匹配记忆，不自动写入。
 - 网页多轮会话使用独立 SQLite `conversations.sqlite` 持久化 `conversation_id`、用户/助手消息、关联 `run_id` 和有限摘要；前端在本地保存会话 ID，并提供新建会话按钮。服务端按 `X-User-ID` 或认证主体校验会话归属。
+- CodeGraph-Agent 提供只读 MCP Server，暴露 `search_code`、`inspect_symbol`、`trace_symbol` 和 `build_logic_graph`。写文件和测试仍由主机 Harness 控制。
+- 网页异步任务提供 SSE `/v1/agent/runs/{run_id}/events`，前端实时显示任务开始、工作区加载、审批等待和任务结束事件。
+- 会话后端默认 SQLite，也可用 `CODEGRAPH_CONVERSATION_BACKEND=redis` 与 `CODEGRAPH_REDIS_URL` 切换 Redis。Redis 只承载网页会话，不替代 LangGraph checkpoint、代码长期记忆和审计存储。
 - Dockerfile 和 Compose 以非 root 用户运行，默认只读根文件系统、丢弃 Linux capabilities，并把工作区以只读卷挂载。
 - 检索题集和原有测试仍可离线运行。
 

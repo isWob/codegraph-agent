@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hmac
 import hashlib
+import asyncio
+import json
 import os
 import re
 import threading
@@ -17,12 +19,13 @@ import agent_tools
 import codegraph_agent as cg
 from agent_runner import ChatCompletions
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph_runner import run_agent_langgraph
 from memory_store import MemoryStore, scope_for_workspace
 from pydantic import BaseModel, Field
 from workspace_tools import WorkspaceTools
-from conversation_store import ConversationStore
+from conversation_store import ConversationStore, RedisConversationStore
 
 app = FastAPI(title="CodeGraph Agent Service", version="1.0.0")
 MAX_CONCURRENT = max(1, min(int(os.getenv("CODEGRAPH_MAX_CONCURRENT_RUNS", "2")), 16))
@@ -36,6 +39,9 @@ def _memory_store() -> MemoryStore:
 
 
 def _conversation_store() -> ConversationStore:
+    backend = os.getenv("CODEGRAPH_CONVERSATION_BACKEND", "sqlite").lower()
+    if backend == "redis":
+        return RedisConversationStore(os.getenv("CODEGRAPH_REDIS_URL", "redis://127.0.0.1:6379/0"))
     path = Path(os.getenv("CODEGRAPH_CONVERSATION_DB", str(RUNS_DIR / "conversations.sqlite")))
     return ConversationStore(path)
 
@@ -99,6 +105,8 @@ class AgentRun:
     allow_writes: bool
     conversation_id: str | None = None
     principal: str = ""
+    progress: list[dict[str, object]] = field(default_factory=list)
+    progress_seq: int = 0
     status: str = "queued"
     answer: str = ""
     plan: dict[str, Any] | None = None
@@ -241,14 +249,25 @@ def _run_public(run: AgentRun) -> dict[str, object]:
                 "usage": run.usage, "pending_approvals": pending}
 
 
+def _progress(run: AgentRun, event: str, **payload: object) -> None:
+    with run.lock:
+        run.progress_seq += 1
+        run.progress.append({"seq": run.progress_seq, "event": event,
+                             "timestamp": time.time(), **payload})
+        if len(run.progress) > 200:
+            del run.progress[:-200]
+
+
 def _execute_hitl_run(run: AgentRun) -> None:
     with run.lock:
         run.status = "running"
+    _progress(run, "run_started", status="running")
     workspace_root = Path(os.getenv("CODEGRAPH_WORKSPACE", "")).resolve()
     index_path = Path(os.getenv("CODEGRAPH_INDEX", "")).resolve()
     try:
         if not workspace_root.is_dir() or not index_path.is_file():
             raise RuntimeError("workspace or index is unavailable")
+        _progress(run, "workspace_loaded")
         base_url = os.getenv("CODEGRAPH_BASE_URL", "")
         if urlparse(base_url).hostname not in {"localhost", "127.0.0.1", "::1"} and \
                 os.getenv("CODEGRAPH_ALLOW_REMOTE_CODE_UPLOAD", "false").lower() != "true":
@@ -267,6 +286,7 @@ def _execute_hitl_run(run: AgentRun) -> None:
             with run.lock:
                 run.pending[approval_id] = item
                 run.status = "awaiting_approval"
+            _progress(run, "approval_required", approval_id=approval_id, path=path)
             accepted = item.event.wait(timeout=300)
             with run.lock:
                 run.pending.pop(approval_id, None)
@@ -298,6 +318,8 @@ def _execute_hitl_run(run: AgentRun) -> None:
             run.model_calls = result.get("model_calls", 0)
             run.tool_calls = result.get("tool_calls", 0)
             run.usage = result.get("usage", [])
+            _progress(run, "run_finished", status=run.status,
+                      model_calls=run.model_calls, tool_calls=run.tool_calls)
         if result.get("status") == "completed" and run.conversation_id:
             _conversation_store().append_turn(run.conversation_id, run.principal,
                                               run.task, result.get("answer", ""), run.run_id)
@@ -305,6 +327,7 @@ def _execute_hitl_run(run: AgentRun) -> None:
         with run.lock:
             run.status = "error"
             run.error = {"type": type(exc).__name__, "message": str(exc)[:500]}
+        _progress(run, "run_finished", status="error", error=str(exc)[:300])
 
 
 @app.post("/v1/agent/conversations")
@@ -369,6 +392,35 @@ def get_agent_run(run_id: str,
     if run is None or run.principal != principal:
         raise HTTPException(status_code=404, detail="run not found")
     return _run_public(run)
+
+
+@app.get("/v1/agent/runs/{run_id}/events")
+async def stream_agent_events(run_id: str,
+                              authorization: str | None = Header(default=None),
+                              x_user_id: str | None = Header(default=None,
+                                                             alias="X-User-ID")) -> StreamingResponse:
+    principal = _principal(authorization, x_user_id)
+    with _runs_lock:
+        run = _runs.get(run_id)
+    if run is None or run.principal != principal:
+        raise HTTPException(status_code=404, detail="run not found")
+
+    async def events():
+        sent = 0
+        while True:
+            with run.lock:
+                pending = [item for item in run.progress if int(item["seq"]) > sent]
+                status = run.status
+            for item in pending:
+                sent = int(item["seq"])
+                yield f"id: {sent}\ndata: {json.dumps(item, ensure_ascii=False)}\n\n"
+            if status not in {"queued", "running", "awaiting_approval"}:
+                break
+            await asyncio.sleep(0.5)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache",
+                                      "X-Accel-Buffering": "no"})
 
 
 @app.post("/v1/agent/runs/{run_id}/approvals/{approval_id}")

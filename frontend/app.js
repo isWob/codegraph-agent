@@ -223,6 +223,9 @@ async function runAgent() {
       method: "POST", body: JSON.stringify({ task, allow_writes: allowWrites,
         conversation_id: conversation }),
     });
+    streamRunProgress(started.run_id).catch((error) => {
+      setStatus("agentStatus", error.message, "error");
+    });
     const result = await pollRun(started.run_id);
     const planText = result.plan
       ? `${result.plan.goal}\n${(result.plan.steps || []).map((step) => `• ${step.id} ${step.action}`).join("\n")}\n完成标准：${(result.plan.done_when || []).join("；")}`
@@ -330,6 +333,42 @@ async function pollRun(runId) {
     await sleep(1000);
   }
   throw new Error(`等待任务超时。运行 ID：${runId}`);
+}
+
+async function streamRunProgress(runId) {
+  const key = apiKey();
+  const response = await fetch(`/v1/agent/runs/${encodeURIComponent(runId)}/events`, {
+    headers: { "Authorization": `Bearer ${key}`, "X-User-ID": userId() },
+  });
+  if (!response.ok || !response.body) throw new Error(`进度流连接失败：HTTP ${response.status}`);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() || "";
+    for (const block of blocks) {
+      const data = block.split("\n").find((line) => line.startsWith("data: "));
+      if (!data) continue;
+      try {
+        const event = JSON.parse(data.slice(6));
+        const labels = {
+          run_started: "任务开始",
+          workspace_loaded: "工作区已加载",
+          approval_required: "等待人工审批",
+          run_finished: event.status === "completed" ? "任务完成" : `任务结束：${event.status}`,
+        };
+        setStatus("agentStatus", labels[event.event] || `Agent：${event.event}`,
+          event.event === "run_finished" && event.status === "completed" ? "ok" : "");
+        const trace = $("agentTrace");
+        const previous = trace.textContent ? `${trace.textContent}\n` : "";
+        trace.textContent = `${previous}${JSON.stringify(event)}`;
+      } catch (_) {}
+    }
+  }
 }
 
 function renderMemories(items) {
