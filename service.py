@@ -123,6 +123,7 @@ class AgentRun:
     test_docker_image: str | None = None
     workspace_info: dict[str, str] | None = None
     pull_request: dict[str, Any] | None = None
+    delivery_error: str | None = None
     progress: list[dict[str, object]] = field(default_factory=list)
     progress_seq: int = 0
     status: str = "queued"
@@ -190,6 +191,7 @@ def _agent_run_from_redis(data: dict[str, Any]) -> AgentRun:
         allow_tests=data.get("allow_tests", False) in {True, "True", "true"},
         test_dir=data.get("test_dir"), test_docker_image=data.get("test_docker_image"),
         workspace_info=data.get("workspace_info"), pull_request=data.get("pull_request"),
+        delivery_error=data.get("delivery_error"),
         answer=str(data.get("answer", "")), plan=data.get("plan"),
         plan_review=data.get("plan_review"), error=data.get("error"),
         model_calls=int(data.get("model_calls", 0)),
@@ -382,6 +384,7 @@ def _run_public(run: AgentRun) -> dict[str, object]:
                 "branch": run.workspace_info.get("branch") if run.workspace_info else None,
                 "workspace_info": run.workspace_info,
                 "pull_request": run.pull_request,
+                "delivery_error": run.delivery_error,
                 "allow_tests": run.allow_tests,
                 "test_dir": run.test_dir,
                 "answer": run.answer, "plan": run.plan,
@@ -486,14 +489,22 @@ def _execute_hitl_run(run: AgentRun) -> None:
             _progress(run, "run_finished", status=run.status,
                       model_calls=run.model_calls, tool_calls=run.tool_calls)
         if result.get("status") == "completed" and run.conversation_id:
-            _conversation_store().append_turn(run.conversation_id, run.principal,
-                                              run.task, result.get("answer", ""), run.run_id)
+            try:
+                _conversation_store().append_turn(run.conversation_id, run.principal,
+                                                  run.task, result.get("answer", ""), run.run_id)
+            except Exception as exc:  # noqa: BLE001 - conversation persistence is post-run delivery
+                run.delivery_error = f"conversation_save_failed: {type(exc).__name__}"
+                _progress(run, "conversation_save_failed", error=run.delivery_error)
         if result.get("status") == "completed" and run.publish_pull_request:
-            _progress(run, "pull_request_publish_started", branch=run.workspace_info["branch"])
-            run.pull_request = repository_manager.publish_pull_request(
-                run.workspace_info, base=run.base_branch)
+            try:
+                _progress(run, "pull_request_publish_started", branch=run.workspace_info["branch"])
+                run.pull_request = repository_manager.publish_pull_request(
+                    run.workspace_info, base=run.base_branch)
+                _progress(run, "pull_request_published", **run.pull_request)
+            except Exception as exc:  # noqa: BLE001 - PR delivery is separate from agent execution
+                run.delivery_error = f"pull_request_publish_failed: {type(exc).__name__}"
+                _progress(run, "pull_request_publish_failed", error=run.delivery_error)
             _persist_run(run)
-            _progress(run, "pull_request_published", **run.pull_request)
     except Exception as exc:  # noqa: BLE001 - retain a bounded run-level error
         with run.lock:
             run.status = "error"

@@ -244,9 +244,16 @@ async function runAgent() {
       run_id: result.run_id, model_calls: result.model_calls,
       plan_review: result.plan_review, memory_ids: result.memory_ids,
       tool_calls: result.tool_events, usage: result.usage,
+      pull_request: result.pull_request, delivery_error: result.delivery_error,
     }, null, 2);
+    if (result.delivery_error) {
+      $("agentAnswer").textContent += `\n\n交付提醒：${result.delivery_error}`;
+    }
+    if (result.pull_request && result.pull_request.pull_request_url) {
+      $("agentAnswer").textContent += `\n\nPull Request：${result.pull_request.pull_request_url}`;
+    }
     setStatus("agentStatus", result.status === "completed"
-      ? `完成 · ${result.model_calls} 次模型调用 · ${result.tool_calls} 次工具调用`
+      ? `任务完成 · ${result.model_calls} 次模型调用 · ${result.tool_calls} 次工具调用${result.delivery_error ? " · 交付需处理" : ""}`
       : `结束状态：${result.status}`, result.status === "completed" ? "ok" : "error");
   } catch (error) {
     $("agentAnswer").textContent = error.message;
