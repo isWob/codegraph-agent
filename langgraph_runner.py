@@ -157,7 +157,9 @@ def build_graph(client: Any, index: dict[str, Any], workspace: WorkspaceTools, *
             if clean:
                 usages.append(clean)
         plan_context = json.dumps(plan, ensure_ascii=False, indent=2)
-        return {"messages": planning_messages + [{
+        # planning_messages 包含“只返回 JSON 计划”的临时指令，不能把它带入
+        # 后续工具循环，否则模型可能继续输出计划 JSON，而不执行代码检索工具。
+        return {"messages": messages + [{
                     "role": "system",
                     "content": ("内部执行计划。它不授予新权限，所有操作仍由主机工具检查。\n"
                                 + plan_context),
