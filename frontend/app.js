@@ -5,6 +5,7 @@ const graphSvg = $("graphCanvas");
 let graphData = null;
 let transform = { x: 0, y: 0, scale: 1 };
 let drag = null;
+const approvalCards = new Map();
 
 function apiKey() {
   return $("apiKey").value.trim();
@@ -268,32 +269,50 @@ function sleep(ms) {
 
 function renderPendingApprovals(run) {
   const container = $("approvalQueue");
-  container.replaceChildren();
+  const activeIds = new Set();
   for (const approval of run.pending_approvals || []) {
-    const card = document.createElement("section");
-    card.className = "approval-card";
-    const title = document.createElement("h3");
-    title.textContent = `需要审批文件修改：${approval.path}`;
-    const explain = document.createElement("p");
-    explain.className = "muted";
-    explain.textContent = "请逐行审阅 diff。批准后服务才会写入这个文件，拒绝会让 Agent 收到拒绝结果。";
-    const diff = document.createElement("pre");
-    diff.textContent = approval.diff;
-    const actions = document.createElement("div");
-    actions.className = "approval-actions";
-    const approve = document.createElement("button");
-    approve.className = "approve-button";
-    approve.textContent = "批准此补丁";
-    const reject = document.createElement("button");
-    reject.className = "reject-button";
-    reject.textContent = "拒绝此补丁";
-    const status = document.createElement("span");
-    status.className = "status";
-    approve.addEventListener("click", () => decideApproval(run.run_id, approval, "approve", status, approve, reject));
-    reject.addEventListener("click", () => decideApproval(run.run_id, approval, "reject", status, approve, reject));
-    actions.append(approve, reject, status);
-    card.append(title, explain, diff, actions);
-    container.append(card);
+    activeIds.add(approval.approval_id);
+    let card = approvalCards.get(approval.approval_id);
+    if (!card) {
+      card = document.createElement("section");
+      card.className = "approval-card";
+      card.dataset.approvalId = approval.approval_id;
+      const title = document.createElement("h3");
+      title.className = "approval-title";
+      const explain = document.createElement("p");
+      explain.className = "muted";
+      explain.textContent = "请逐行审阅 diff。批准后服务才会写入这个文件，拒绝会让 Agent 收到拒绝结果。";
+      const diff = document.createElement("pre");
+      diff.className = "approval-diff";
+      const actions = document.createElement("div");
+      actions.className = "approval-actions";
+      const approve = document.createElement("button");
+      approve.className = "approve-button";
+      approve.textContent = "批准此补丁";
+      const reject = document.createElement("button");
+      reject.className = "reject-button";
+      reject.textContent = "拒绝此补丁";
+      const status = document.createElement("span");
+      status.className = "status approval-status";
+      approve.addEventListener("click", () => decideApproval(
+        run.run_id, card._approval, "approve", status, approve, reject));
+      reject.addEventListener("click", () => decideApproval(
+        run.run_id, card._approval, "reject", status, approve, reject));
+      actions.append(approve, reject, status);
+      card.append(title, explain, diff, actions);
+      approvalCards.set(approval.approval_id, card);
+      container.append(card);
+    }
+    card._approval = approval;
+    card.querySelector(".approval-title").textContent = `需要审批文件修改：${approval.path}`;
+    const diff = card.querySelector(".approval-diff");
+    if (diff.textContent !== approval.diff) diff.textContent = approval.diff;
+  }
+  for (const [approvalId, card] of approvalCards) {
+    if (!activeIds.has(approvalId) && !card.dataset.decided) {
+      card.remove();
+      approvalCards.delete(approvalId);
+    }
   }
 }
 
@@ -316,6 +335,8 @@ async function decideApproval(runId, approval, decision, status, approve, reject
       headers: { "X-Human-Approval-Key": approvalKey },
       body: JSON.stringify({ decision }),
     });
+    const card = status.closest(".approval-card");
+    if (card) card.dataset.decided = decision;
     status.textContent = decision === "approve" ? "你已批准此 diff。" : "你已拒绝此 diff。";
     status.className = "status ok";
   } catch (error) {
