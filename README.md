@@ -93,7 +93,7 @@ Python 仓库
 - **Planning 与 ReAct 风格循环**：Planning 节点校验结构化目标、步骤和完成标准；任务结束后有预算约束的核验节点检查工具事件和回答。规划、执行和核验共用同一模型。核验是模型自评，不是独立事实裁判。
 - **长期记忆**：SQLite 保存用户明确批准的项目偏好、约束和代码发现。Agent 按任务召回，核对当前源码后使用；不会自动保存自己的猜测。
 - **MCP 与流式进度**：`mcp_server.py` 以 stdio 暴露只读代码理解工具，网页异步任务通过 SSE `/v1/agent/runs/{run_id}/events` 实时推送状态。网页会话默认使用 SQLite，也可切换 Redis 会话后端。
-- **运行状态存储**：默认进程内运行记录；设置 `CODEGRAPH_RUN_BACKEND=redis` 后，run 元数据、SSE 事件和只读任务队列使用 Redis Hash / Streams，事件与运行记录保留 7 天。Redis worker 支持多实例消费和超时 pending 任务回收，执行语义为至少一次；服务崩溃后重试可能再次产生模型调用费用。网页写入任务仍留在本机线程池，以保留当前进程内 Human-in-the-loop 审批边界。
+- **运行状态存储**：默认进程内运行记录；设置 `CODEGRAPH_RUN_BACKEND=redis` 后，run 元数据、SSE 事件和只读任务队列使用 Redis Hash / Streams，事件与运行记录保留 7 天。Redis Worker 使用 Consumer Group、心跳和 pending 回收支持多实例消费，执行语义为至少一次；崩溃恢复可能再次调用模型。网页写入任务仍留在本机线程池，以保留当前进程内 Human-in-the-loop 审批边界。
 - **远程仓库任务**：异步任务可提交 HTTPS GitHub 仓库地址和 commit。Worker 会为每个 run clone 仓库、创建 `agent/<run_id>` worktree，在独立目录中运行 Agent，完成后可用服务端 GitHub Token 推送分支并创建 Pull Request。每个任务有独立 workspace，支持并发隔离。
 - **可复现评测**：题目以固定的逐行 JSON（JSONL）格式保存，逐题输出排名，并报告前五名命中率和前五名倒数排名均值及其分母。
 
@@ -265,7 +265,7 @@ SQLite 仍用于长期记忆和 LangGraph checkpoint。Trace、测试日志、di
 }
 ```
 
-服务器要求仓库地址为 HTTPS GitHub URL。私有仓库需要由服务端安全注入 `CODEGRAPH_GITHUB_TOKEN`，请求体不能携带令牌。`publish_pull_request=true` 还要求 `allow_writes=true`，任务完成后会提交 `agent/<run_id>` 分支并调用 GitHub API 创建 Pull Request。网页测试必须由管理员设置 `CODEGRAPH_SERVICE_ALLOW_TESTS=true`，请求指定固定 Docker 镜像、测试目录和 `allow_tests=true`，测试只在无网络、只读挂载的容器中执行。当前只读任务可以进入 Redis Streams 并由多个 Worker 并发消费，写入任务仍在当前服务进程中等待 Human-in-the-loop 审批。
+服务器要求仓库地址为 HTTPS GitHub URL。私有仓库可由服务端安全注入 `CODEGRAPH_GITHUB_TOKEN`，同时必须在 `CODEGRAPH_GITHUB_ALLOWED_REPOSITORIES` 显式列出允许访问的 `owner/repo`；请求体不能携带令牌。`publish_pull_request=true` 还要求 `allow_writes=true`，任务完成后会提交 `agent/<run_id>` 分支并调用 GitHub API 创建 Pull Request。网页测试必须由管理员设置 `CODEGRAPH_SERVICE_ALLOW_TESTS=true`，请求指定固定 Docker 镜像、测试目录和 `allow_tests=true`，测试只在无网络、只读挂载的容器中执行。当前只读任务可以进入 Redis Streams 并由多个 Worker 并发消费，写入任务仍在当前服务进程中等待 Human-in-the-loop 审批。
 
 只查看代码图和记忆管理时不需要模型密钥。PowerShell 可以临时配置本地只读服务：
 

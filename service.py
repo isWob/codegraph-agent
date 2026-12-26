@@ -209,18 +209,38 @@ def _redis_worker(store: RedisRunStore, consumer: str) -> None:
         run = _agent_run_from_redis(data)
         with _runs_lock:
             _runs[run_id] = run
+        heartbeat_stop = threading.Event()
+
+        def heartbeat() -> None:
+            while not heartbeat_stop.wait(30):
+                try:
+                    store.renew(consumer, stream_id)
+                except Exception:
+                    # A failed Redis heartbeat must not interrupt an in-flight agent run.
+                    pass
+
+        heartbeat_thread = threading.Thread(target=heartbeat, daemon=True,
+                                            name=f"codegraph-lease-{run_id}")
+        heartbeat_thread.start()
         try:
             _execute_hitl_run(run)
         finally:
+            heartbeat_stop.set()
+            heartbeat_thread.join(timeout=1)
             _persist_run(run)
             store.acknowledge(stream_id)
 
     for stream_id, run_id in store.reclaim_stale(consumer):
         execute(stream_id, run_id)
+    next_reclaim = time.monotonic() + 30
     while True:
         item = store.dequeue(consumer, block_ms=1000)
         if item:
             execute(*item)
+        if time.monotonic() >= next_reclaim:
+            for stream_id, run_id in store.reclaim_stale(consumer):
+                execute(stream_id, run_id)
+            next_reclaim = time.monotonic() + 30
 
 
 @app.on_event("startup")
@@ -521,8 +541,11 @@ def start_agent_run(payload: AgentRunRequest,
     if payload.repository_url:
         try:
             RepositoryManager.validate_url(payload.repository_url)
+            RepositoryManager.validate_server_token_scope(payload.repository_url)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from None
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
     if payload.conversation_id:
         _conversation_context(payload.conversation_id, principal)
     server_write_enabled = os.getenv("CODEGRAPH_SERVICE_ALLOW_WRITES", "false").lower() == "true"

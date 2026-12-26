@@ -50,6 +50,10 @@ class RedisRunStore:
     def acknowledge(self, stream_id: str) -> None:
         self.client.xack(self.queue, self.group, stream_id)
 
+    def renew(self, consumer: str, stream_id: str) -> None:
+        self.client.xclaim(self.queue, self.group, consumer, min_idle_time=0,
+                           message_ids=[stream_id])
+
     def _key(self, run_id: str) -> str:
         return f"{self.prefix}:{run_id}"
 

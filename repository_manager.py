@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import json
+import base64
 import os
 import re
 import subprocess
-import tempfile
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -27,21 +27,30 @@ class RepositoryManager:
             raise ValueError("repository URL must be https://github.com/<owner>/<repo>")
         return parts[0], parts[1].removesuffix(".git")
 
-    def _git_env(self) -> tuple[dict[str, str], Path | None]:
+    @staticmethod
+    def validate_server_token_scope(url: str) -> None:
+        """Require an explicit repository allowlist whenever a global token is configured."""
         token = os.getenv("CODEGRAPH_GITHUB_TOKEN", "").strip()
         if not token:
-            return {"GIT_TERMINAL_PROMPT": "0"}, None
-        helper_dir = Path(tempfile.mkdtemp(prefix="codegraph-askpass-"))
-        helper = helper_dir / "askpass.cmd"
-        helper.write_text(
-            "@echo off\n"
-            "set prompt=%1\n"
-            "echo %prompt% | findstr /i password >nul\n"
-            "if %errorlevel%==0 (echo %CODEGRAPH_GITHUB_TOKEN%) else (echo x-access-token)\n",
-            encoding="ascii")
-        env = {"GIT_TERMINAL_PROMPT": "0", "GIT_ASKPASS": str(helper),
-               "CODEGRAPH_GITHUB_TOKEN": token}
-        return env, helper_dir
+            return
+        owner, repo = RepositoryManager.validate_url(url)
+        allowed = {item.strip().lower() for item in
+                   os.getenv("CODEGRAPH_GITHUB_ALLOWED_REPOSITORIES", "").split(",")
+                   if item.strip()}
+        if not allowed or f"{owner}/{repo}".lower() not in allowed:
+            raise PermissionError("repository is not in CODEGRAPH_GITHUB_ALLOWED_REPOSITORIES")
+
+    def _git_env(self) -> dict[str, str]:
+        token = os.getenv("CODEGRAPH_GITHUB_TOKEN", "").strip()
+        if not token:
+            return {"GIT_TERMINAL_PROMPT": "0"}
+        credential = base64.b64encode(f"x-access-token:{token}".encode()).decode("ascii")
+        return {
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+            "GIT_CONFIG_VALUE_0": f"AUTHORIZATION: basic {credential}",
+        }
 
     def clone_worktree(self, run_id: str, repository_url: str, commit: str | None = None,
                        branch: str | None = None) -> dict[str, str]:
@@ -52,7 +61,7 @@ class RepositoryManager:
         bare = work_root / "repo.git"
         worktree = work_root / "worktree"
         work_root.mkdir(parents=True, exist_ok=True)
-        env, helper_dir = self._git_env()
+        env = self._git_env()
         try:
             subprocess.run(["git", "clone", "--bare", repository_url, str(bare)],
                            check=True, shell=False, capture_output=True, text=True,
@@ -70,17 +79,12 @@ class RepositoryManager:
                     "commit": commit or "HEAD", "repository_url": repository_url}
         except subprocess.CalledProcessError as exc:
             raise RuntimeError("repository_clone_or_worktree_failed") from exc
-        finally:
-            if helper_dir:
-                for child in helper_dir.glob("*"):
-                    child.unlink(missing_ok=True)
-                helper_dir.rmdir()
 
     def publish_pull_request(self, workspace: dict[str, str], base: str = "main") -> dict[str, Any]:
         token = os.getenv("CODEGRAPH_GITHUB_TOKEN", "").strip()
         if not token:
             raise RuntimeError("CODEGRAPH_GITHUB_TOKEN is required to publish a pull request")
-        env, helper_dir = self._git_env()
+        env = self._git_env()
         try:
             subprocess.run(["git", "-C", workspace["worktree"], "add", "-A"],
                            check=True, shell=False, capture_output=True, text=True,
@@ -90,6 +94,8 @@ class RepositoryManager:
                                   env={**os.environ, **env})
             if diff.returncode == 0:
                 return {"changed": False, "message": "no_changes"}
+            if diff.returncode != 1:
+                raise RuntimeError("staged_diff_check_failed")
             subprocess.run(["git", "-C", workspace["worktree"], "-c", "user.name=CodeGraph Agent",
                             "-c", "user.email=codegraph-agent@users.noreply.github.com",
                             "commit", "-m", "Agent changes"], check=True, shell=False,
@@ -99,11 +105,6 @@ class RepositoryManager:
                            text=True, timeout=120, env={**os.environ, **env})
         except subprocess.CalledProcessError as exc:
             raise RuntimeError("branch_push_failed") from exc
-        finally:
-            if helper_dir:
-                for child in helper_dir.glob("*"):
-                    child.unlink(missing_ok=True)
-                helper_dir.rmdir()
         api = f"https://api.github.com/repos/{workspace['owner']}/{workspace['repo']}/pulls"
         payload = json.dumps({"title": "CodeGraph Agent changes",
                               "head": workspace["branch"], "base": base,
